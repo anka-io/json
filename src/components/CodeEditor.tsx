@@ -64,7 +64,7 @@ const baseEditorTheme = EditorView.theme({
     backgroundColor: 'var(--color-bg-surface)',
     color: 'var(--color-text-primary)',
     fontFamily: 'var(--font-mono)',
-    fontSize: '13px',
+    fontSize: 'var(--text-code)',
   },
   '.cm-scroller': {
     fontFamily: 'var(--font-mono)',
@@ -136,6 +136,7 @@ interface CodeEditorProps {
   onChange?: (value: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  language?: 'json' | 'plain';
   errorLine?: number | null;
   onCursorChange?: (line: number, col: number) => void;
 }
@@ -145,6 +146,7 @@ export function CodeEditor({
   onChange,
   placeholder = '在此输入或粘贴 JSON 数据，或拖拽 .json 文件到此处...',
   readOnly = false,
+  language = 'json',
   errorLine = null,
   onCursorChange,
 }: CodeEditorProps) {
@@ -168,7 +170,7 @@ export function CodeEditor({
       bracketMatching(),
       highlightSelectionMatches(),
       history(),
-      json(),
+      ...(language === 'json' ? [json()] : []),
       syntaxHighlighting(jsonHighlightStyle),
       baseEditorTheme,
       errorLineField,
@@ -201,7 +203,7 @@ export function CodeEditor({
       viewRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readOnly, placeholder]);
+  }, [readOnly, placeholder, language]);
 
   useEffect(() => {
     const view = viewRef.current;

@@ -55,6 +55,18 @@
   --json-match-bg: #fef08a;         /* Search match highlight */
   --json-match-text: #0f172a;
 
+  /* Semantic & Line Diff Tokens */
+  --diff-add-bg: #ecfdf5;
+  --diff-add-gutter: #d1fae5;
+  --diff-add-text: #047857;
+  --diff-del-bg: #fef2f2;
+  --diff-del-gutter: #fee2e2;
+  --diff-del-text: #b91c1c;
+  --diff-mod-bg: #fffbeb;
+  --diff-mod-gutter: #fef3c7;
+  --diff-mod-text: #b45309;
+  --diff-empty-bg: #f8fafc;
+
   /* Spacing Scale (4px base + 2px/6px Fluent/Carbon micro-steps) */
   --space-0: 0px;
   --space-0-5: 2px;
@@ -74,6 +86,7 @@
 
   --text-xs: 12px;
   --text-sm: 13px;
+  --text-code: 13px;
   --text-base: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
@@ -93,9 +106,12 @@
 
   /* Layout Geometry */
   --header-height: 52px;
+  --sidebar-width: 224px;
+  --canvas-padding: 12px;
   --pane-header-height: 44px;
   --pane-subbar-height: 36px;
   --pane-footer-height: 32px;
+  --workbench-max-width: 1920px;
 
   /* Z-Index */
   --z-base: 0;
@@ -158,8 +174,29 @@
   --json-match-bg: rgba(250, 204, 21, 0.28);
   --json-match-text: #fef08a;
 
+  /* Semantic & Line Diff Tokens (Dark) */
+  --diff-add-bg: rgba(16, 185, 129, 0.13);
+  --diff-add-gutter: rgba(16, 185, 129, 0.22);
+  --diff-add-text: #6ee7b7;
+  --diff-del-bg: rgba(239, 68, 68, 0.14);
+  --diff-del-gutter: rgba(239, 68, 68, 0.24);
+  --diff-del-text: #fca5a5;
+  --diff-mod-bg: rgba(245, 158, 11, 0.14);
+  --diff-mod-gutter: rgba(245, 158, 11, 0.24);
+  --diff-mod-text: #fcd34d;
+  --diff-empty-bg: rgba(255, 255, 255, 0.02);
+
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Large Desktop Monitors (24"+ / 1920px+ logical width): scale code & breathing room harmoniously */
+@media (min-width: 1680px) {
+  :root {
+    --text-code: 14px;
+    --canvas-padding: 16px;
+    --header-height: 56px;
+  }
 }

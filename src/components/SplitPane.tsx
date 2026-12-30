@@ -154,7 +154,11 @@ export function SplitPane({
   }
 
   return (
-    <div ref={containerRef} className="h-full w-full p-3 flex min-h-0 overflow-hidden">
+    <div
+      ref={containerRef}
+      className="h-full w-full flex min-h-0 overflow-hidden"
+      style={{ padding: 'var(--canvas-padding)' }}
+    >
       {/* Left Floating Card */}
       <div
         className="h-full min-w-0 flex flex-col overflow-hidden rounded-[10px] border"

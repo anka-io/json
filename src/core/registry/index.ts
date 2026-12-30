@@ -47,6 +47,8 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
 ];
 
 const JsonFormatterPage = lazy(() => import('@/tools/json-formatter'));
+const JsonDiffPage = lazy(() => import('@/tools/json-diff'));
+const JsonToTypesPage = lazy(() => import('@/tools/json-to-types'));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   // JSON 工具（首期核心实现）
@@ -66,24 +68,31 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'json-diff',
     name: 'JSON 对比 (Diff)',
-    description: '对比两段 JSON 结构与字段值差异',
+    shortName: 'JSON 对比',
+    description: '语义级结构对比、64位大数精确比对、并排高亮与差异清单',
     category: 'json',
     path: '/tools/json-diff',
-    keywords: ['json', 'diff', 'compare', '对比'],
-    status: 'coming_soon',
+    keywords: ['json', 'diff', 'compare', '对比', '差异'],
+    status: 'ready',
+    badge: '新上线',
+    component: JsonDiffPage,
   },
   {
     id: 'json-to-types',
     name: 'JSON 转 TypeScript / Go / Java',
-    description: '根据 JSON 数据自动生成强类型定义与实体类',
+    shortName: 'JSON 转 TS / Go / Java',
+    description: '自动推断可选字段与 64 位整型，一键生成 TS Interface、Go Struct 与 Java Record/Class',
     category: 'json',
     path: '/tools/json-to-types',
-    keywords: ['json', 'typescript', 'go', 'java', 'interface', 'struct', '实体'],
-    status: 'coming_soon',
+    keywords: ['json', 'typescript', 'go', 'java', 'interface', 'struct', 'record', '实体', '类型'],
+    status: 'ready',
+    badge: '新上线',
+    component: JsonToTypesPage,
   },
   {
     id: 'jsonpath',
     name: 'JSONPath 表达式查询',
+    shortName: 'JSONPath 查询',
     description: '使用 JSONPath 语法快速筛选与提取嵌套数据',
     category: 'json',
     path: '/tools/jsonpath',
@@ -191,6 +200,10 @@ export function getToolsByCategory(categoryId: ToolCategoryId): ToolDefinition[]
 
 export function getToolById(id: string): ToolDefinition | undefined {
   return TOOLS_REGISTRY.find((tool) => tool.id === id);
+}
+
+export function getToolByPath(pathname: string): ToolDefinition | undefined {
+  return TOOLS_REGISTRY.find((tool) => tool.path === pathname);
 }
 
 export function searchTools(query: string): ToolDefinition[] {

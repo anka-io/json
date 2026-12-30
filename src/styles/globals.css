@@ -85,7 +85,7 @@
   background-color: var(--color-bg-surface);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-code);
 }
 
 .cm-editor.cm-focused {

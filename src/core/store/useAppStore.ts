@@ -24,6 +24,8 @@ interface AppState {
   commandPaletteOpen: boolean;
   historyDrawerOpen: boolean;
   splitRatio: number;
+  sidebarPreference: 'auto' | 'open' | 'closed';
+  wideMode: boolean;
   toasts: ToastMessage[];
 
   setTheme: (theme: ThemeMode) => void;
@@ -35,6 +37,8 @@ interface AppState {
   setCommandPaletteOpen: (open: boolean) => void;
   setHistoryDrawerOpen: (open: boolean) => void;
   setSplitRatio: (ratio: number) => void;
+  setSidebarPreference: (pref: 'auto' | 'open' | 'closed') => void;
+  toggleWideMode: () => void;
   pushToast: (type: ToastMessage['type'], text: string) => void;
   dismissToast: (id: string) => void;
 }
@@ -44,6 +48,8 @@ const STORAGE_KEYS = {
   FAVORITES: 'openjson:favorites',
   HISTORY: 'openjson:history',
   SPLIT_RATIO: 'openjson:split-ratio',
+  SIDEBAR: 'openjson:sidebar',
+  WIDE_MODE: 'openjson:wide-mode',
 };
 
 function loadInitialTheme(): ThemeMode {
@@ -82,6 +88,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   commandPaletteOpen: false,
   historyDrawerOpen: false,
   splitRatio: loadJsonStorage<number>(STORAGE_KEYS.SPLIT_RATIO, 0.45),
+  sidebarPreference: loadJsonStorage<'auto' | 'open' | 'closed'>(STORAGE_KEYS.SIDEBAR, 'auto'),
+  wideMode: loadJsonStorage<boolean>(STORAGE_KEYS.WIDE_MODE, false),
   toasts: [],
 
   setTheme: (theme) => {
@@ -167,6 +175,25 @@ export const useAppStore = create<AppState>((set, get) => ({
       // ignore
     }
     set({ splitRatio: clamped });
+  },
+
+  setSidebarPreference: (pref) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SIDEBAR, JSON.stringify(pref));
+    } catch {
+      // ignore
+    }
+    set({ sidebarPreference: pref });
+  },
+
+  toggleWideMode: () => {
+    const next = !get().wideMode;
+    try {
+      localStorage.setItem(STORAGE_KEYS.WIDE_MODE, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    set({ wideMode: next });
   },
 
   pushToast: (type, text) => {

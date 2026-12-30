@@ -509,7 +509,10 @@ export function JsonTreeView({
   );
 
   return (
-    <div className="relative h-full w-full overflow-auto px-3.5 py-3 font-mono-code text-[13px] select-text">
+    <div
+      className="relative h-full w-full overflow-auto px-3.5 py-3 font-mono-code select-text"
+      style={{ fontSize: 'var(--text-code)' }}
+    >
       {nodeCount > 2500 && (
         <div
           className="mb-3 px-3 py-1.5 rounded-[7px] text-[12px] font-sans border"
