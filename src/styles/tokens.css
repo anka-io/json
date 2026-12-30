@@ -1,0 +1,157 @@
+/* ==========================================================================
+ * OpenJson Unified Design Tokens
+ * Hybrid System: Microsoft Fluent 2 (Primary) + IBM Carbon (Secondary)
+ * Single Source of Truth: /DESIGN.md
+ * ========================================================================== */
+
+:root {
+  /* Brand */
+  --color-brand: #00b96b;
+  --color-brand-hover: #00a35e;
+  --color-brand-active: #008c51;
+  --color-brand-subtle: #ecfdf5;
+  --color-brand-border: #a7f3d0;
+
+  /* Surfaces */
+  --color-bg-canvas: #f5f7f9;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f8fafc;
+  --color-bg-hover: #f1f5f9;
+  --color-bg-active: #e2e8f0;
+  --color-bg-elevated: #ffffff;
+
+  /* Borders */
+  --color-border-subtle: #e5e7eb;
+  --color-border-default: #d1d5db;
+  --color-border-strong: #9ca3af;
+
+  /* Typography Colors */
+  --color-text-primary: #111827;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #6b7280;
+  --color-text-disabled: #9ca3af;
+  --color-text-inverse: #ffffff;
+
+  /* Semantic Status */
+  --color-success: #059669;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-error: #dc2626;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+
+  /* JSON Syntax Highlighting (WCAG AA) */
+  --json-key: #881391;
+  --json-string: #047857;
+  --json-number: #1d4ed8;
+  --json-boolean: #b45309;
+  --json-null: #6b7280;
+  --json-punctuation: #64748b;
+  --json-line-hover: #f8fafc;
+
+  /* Spacing Scale (4px base + 2px/6px Fluent/Carbon micro-steps) */
+  --space-0: 0px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Elevation (Overlays only) */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+
+  /* Layout Geometry */
+  --header-height: 52px;
+  --subnav-height: 40px;
+  --toolbar-height: 40px;
+  --statusbar-height: 26px;
+
+  /* Z-Index */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  --color-brand: #10b981;
+  --color-brand-hover: #34d399;
+  --color-brand-active: #059669;
+  --color-brand-subtle: rgba(16, 185, 129, 0.14);
+  --color-brand-border: rgba(16, 185, 129, 0.35);
+
+  --color-bg-canvas: #0f1115;
+  --color-bg-surface: #161920;
+  --color-bg-subtle: #1c2029;
+  --color-bg-hover: #242936;
+  --color-bg-active: #2e3444;
+  --color-bg-elevated: #1e232d;
+
+  --color-border-subtle: #262b36;
+  --color-border-default: #343b4a;
+  --color-border-strong: #4b5563;
+
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #9ca3af;
+  --color-text-muted: #6b7280;
+  --color-text-disabled: #4b5563;
+  --color-text-inverse: #0f1115;
+
+  --color-success: #34d399;
+  --color-success-bg: rgba(16, 185, 129, 0.14);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-error: #f87171;
+  --color-error-bg: rgba(239, 68, 68, 0.14);
+  --color-error-border: rgba(239, 68, 68, 0.35);
+  --color-info: #60a5fa;
+  --color-info-bg: rgba(59, 130, 246, 0.14);
+
+  --json-key: #e879f9;
+  --json-string: #34d399;
+  --json-number: #60a5fa;
+  --json-boolean: #fbbf24;
+  --json-null: #9ca3af;
+  --json-punctuation: #64748b;
+  --json-line-hover: rgba(255, 255, 255, 0.04);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+}

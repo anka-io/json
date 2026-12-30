@@ -1,0 +1,267 @@
+# DESIGN.md — 开源 JSON 开发者工具平台设计规范
+
+> 本文档为本项目前端 UI/UX 的**唯一事实来源（Single Source of Truth）**。
+> 任何新建页面、工具模块或组件样式修改，均须严格遵守本规范与统一 Design Tokens，禁止混用其他设计体系的冲突规则。
+
+---
+
+## 1. 设计体系筛选与融合原则
+
+基于本项目的业务定位（**面向开发者的开源高频工具平台，首期复刻并优化 Json.cn 左右分栏 JSON 工作台，后续横向扩展 30+ 独立开发工具**），我们对六套主流官方设计体系进行评估与筛选：
+
+| 设计体系 | 评估结论 | 采纳/排除说明 |
+| :--- | :--- | :--- |
+| **Microsoft Fluent 2** | **主体系（Primary）** | 采用其 **4px 基准间距体系**（含 2px/6px 紧凑微调）、桌面生产力工作台与命令栏（Command Bar）对齐规则、克制的圆角与清晰焦点态。 |
+| **IBM Carbon Design System** | **辅体系（Secondary）** | 采用其 **高密度数据/开发者工具人体工学**、2px–64px 间距阶梯、等宽代码与树形视图排版纪律、以及低饱和度中性灰层次。 |
+| **Atlassian Design System** | **局部借鉴（Tokens 治理）** | 仅借鉴其**语义化 Design Token 命名方法**（Surface / Border / Text / Brand），确保未来扩展到数十个工具页面时风格零漂移。 |
+| **Apple HIG** | 排除（避免冲突） | 偏向消费级大留白与毛玻璃装饰，不适合高信息密度代码工作台。 |
+| **Material Design 3** | 排除（避免冲突） | 偏向大圆角、高海拔阴影与涟漪动效，易在工具栏造成视觉噪音。 |
+| **Ant Design** | 排除（避免冲突） | 偏向传统企业管理后台 24 栏表单风格，与轻量级开发者工作台气质不同。 |
+
+### 防视觉冲突铁律
+1. **禁止硬编码零散像素**：所有间距、字号、圆角、色值必须引用本文定义的 Design Tokens（CSS Variables）。
+2. **克制阴影，以边界定层级**：常规面板间使用 `1px` 低对比度分割线（`--color-border-subtle`）与微弱背景色差区分，阴影（Elevation）仅用于下拉菜单、弹窗（Command Palette）、Tooltip 与 Toast。
+3. **单一主色策略**：沿用 Json.cn 辨识度极高的**翡翠绿（Emerald `#00b96b`）**作为唯一品牌强调色，其他彩色仅用于语义状态（错误/警告/成功）与 JSON 语法高亮。
+
+---
+
+## 2. 统一 Design Tokens
+
+实现层统一定义于 `src/styles/tokens.css`，支持浅色（默认）与深色（`[data-theme="dark"]`）双主题无缝切换。
+
+### 2.1 色彩系统（Semantic Color Tokens）
+
+#### 浅色主题（Light — 默认）
+```css
+:root {
+  /* Brand */
+  --color-brand: #00b96b;
+  --color-brand-hover: #00a35e;
+  --color-brand-active: #008c51;
+  --color-brand-subtle: #ecfdf5;
+  --color-brand-border: #a7f3d0;
+
+  /* Surfaces (Carbon / Fluent 分层逻辑) */
+  --color-bg-canvas: #f5f7f9;       /* 最底层画布 / 分割缝 */
+  --color-bg-surface: #ffffff;      /* 主编辑区 / 树形视图卡片 */
+  --color-bg-subtle: #f8fafc;       /* 二级导航栏 / 工具栏背景 */
+  --color-bg-hover: #f1f5f9;        /* 按钮 / 菜单项悬停 */
+  --color-bg-active: #e2e8f0;       /* 按下态 / 选中态 */
+  --color-bg-elevated: #ffffff;     /* 下拉菜单 / 弹窗浮层 */
+
+  /* Borders */
+  --color-border-subtle: #e5e7eb;   /* 常规分割线 */
+  --color-border-default: #d1d5db;  /* 输入框 / 按钮边框 */
+  --color-border-strong: #9ca3af;   /* 强调边框 / 拖拽手柄 */
+
+  /* Typography */
+  --color-text-primary: #111827;    /* 正文 / 主标题 */
+  --color-text-secondary: #4b5563;  /* 次级导航 / 图标默认色 */
+  --color-text-muted: #6b7280;      /* 辅助说明 / 节点计数 / Placeholder */
+  --color-text-disabled: #9ca3af;
+  --color-text-inverse: #ffffff;
+
+  /* Semantic Status */
+  --color-success: #059669;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-error: #dc2626;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+
+  /* JSON Syntax Highlighting (WCAG AA 对比度) */
+  --json-key: #881391;              /* 对象键名：深紫红 */
+  --json-string: #047857;           /* 字符串：深绿 */
+  --json-number: #1d4ed8;           /* 数字：深蓝 */
+  --json-boolean: #b45309;          /* 布尔：琥珀 */
+  --json-null: #6b7280;             /* Null：中性灰 */
+  --json-punctuation: #64748b;      /* 括号/冒号/逗号 */
+  --json-line-hover: #f8fafc;       /* 树节点行悬停 */
+}
+```
+
+#### 深色主题（Dark）
+```css
+[data-theme="dark"] {
+  --color-brand: #10b981;
+  --color-brand-hover: #34d399;
+  --color-brand-active: #059669;
+  --color-brand-subtle: rgba(16, 185, 129, 0.14);
+  --color-brand-border: rgba(16, 185, 129, 0.35);
+
+  --color-bg-canvas: #0f1115;
+  --color-bg-surface: #161920;
+  --color-bg-subtle: #1c2029;
+  --color-bg-hover: #242936;
+  --color-bg-active: #2e3444;
+  --color-bg-elevated: #1e232d;
+
+  --color-border-subtle: #262b36;
+  --color-border-default: #343b4a;
+  --color-border-strong: #4b5563;
+
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #9ca3af;
+  --color-text-muted: #6b7280;
+  --color-text-disabled: #4b5563;
+  --color-text-inverse: #0f1115;
+
+  --color-success: #34d399;
+  --color-success-bg: rgba(16, 185, 129, 0.14);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-error: #f87171;
+  --color-error-bg: rgba(239, 68, 68, 0.14);
+  --color-error-border: rgba(239, 68, 68, 0.35);
+  --color-info: #60a5fa;
+  --color-info-bg: rgba(59, 130, 246, 0.14);
+
+  --json-key: #e879f9;
+  --json-string: #34d399;
+  --json-number: #60a5fa;
+  --json-boolean: #fbbf24;
+  --json-null: #9ca3af;
+  --json-punctuation: #64748b;
+  --json-line-hover: rgba(255, 255, 255, 0.04);
+}
+```
+
+### 2.2 间距规范（Fluent 2 4px 基准 + Carbon 2px 微调）
+
+| Token | 数值 | 用途说明 |
+| :--- | :--- | :--- |
+| `--space-0` | `0px` | 归零 |
+| `--space-0-5` | `2px` | 紧凑代码/树节点内部微调、Inline Badge 间距 |
+| `--space-1` | `4px` | 图标与文字间距、工具栏相邻按钮间距 |
+| `--space-1-5` | `6px` | 紧凑型按钮垂直内边距、SplitPane 手柄命中宽度 |
+| `--space-2` | `8px` | 工具栏分组间距、卡片内部小间距 |
+| `--space-3` | `12px` | 工具栏左右内边距、面板标准内边距、表单项间距 |
+| `--space-4` | `16px` | 顶栏水平内边距、独立区域间距、栅格 Gutter（移动端） |
+| `--space-5` | `20px` | 弹窗内边距 |
+| `--space-6` | `24px` | 页面区块间距、栅格 Gutter（桌面端） |
+| `--space-8` | `32px` | 大区块留白、空状态上下边距 |
+| `--space-12` | `48px` | 空状态主视觉留白 |
+
+### 2.3 排版规范（Typography Tokens）
+
+```css
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 12px;     /* line-height: 16px — 辅助提示、行号、节点统计、快捷键标签 */
+  --text-sm: 13px;     /* line-height: 20px — 工具栏标签、下拉菜单项、代码编辑器默认字号 */
+  --text-base: 14px;   /* line-height: 22px — 一级导航、标准正文、按钮文字 */
+  --text-lg: 16px;     /* line-height: 24px — 弹窗标题、子页面小节标题 */
+  --text-xl: 20px;     /* line-height: 28px — 品牌 Logo 文字、应用广场主标题 */
+}
+```
+- **等宽数字对齐**：行号、字节统计、JSON 树节点索引与数组长度统一开启 `font-variant-numeric: tabular-nums`。
+
+### 2.4 圆角、阴影与层级（Radius, Elevation, Z-Index）
+
+```css
+:root {
+  /* Radius (Fluent 2 克制圆角) */
+  --radius-sm: 4px;    /* 工具栏图标按钮、Inline 编辑器、Tag */
+  --radius-md: 6px;    /* 标准按钮、输入框、下拉菜单项 */
+  --radius-lg: 8px;    /* 下拉面板、卡片、错误提示框 */
+  --radius-xl: 12px;   /* 模态框、Command Palette */
+  --radius-full: 9999px;
+
+  /* Elevation (仅用于浮层) */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+
+  /* Z-Index */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+```
+
+---
+
+## 3. 栅格系统与工作台布局几何
+
+本项目包含两类页面结构：
+
+### 3.1 工具工作台页（如 JSON 格式化首页、Diff、编解码）
+采用 **全视口锁定壳体（`height: 100dvh; overflow: hidden`）**，避免外层页面滚动与内部编辑器滚动冲突：
+
+| 区域 | 固定尺寸 | 布局规则 |
+| :--- | :--- | :--- |
+| **一级顶栏（Global Header）** | 高度 `52px`，左右内边距 `16px` | 左侧 Logo + 主导航项（间距 `20px`）；右侧搜索/历史/收藏/主题图标（间距 `4px`）；底部 `1px solid var(--color-border-subtle)`。 |
+| **二级分类栏（Category Bar）** | 高度 `40px`，左右内边距 `16px` | 背景 `--color-bg-subtle`，工具分类下拉触发器水平排列（间距 `8px`），右侧可放轻量标语或状态徽标；底部 `1px solid var(--color-border-subtle)`。 |
+| **主工作区（Workbench）** | 高度 `calc(100dvh - 92px)` | 默认左右 `SplitPane`（初始比例 `45% / 55%`，最小宽度各 `280px`）。中间拖拽条命中区 `6px`，视觉 `1px` 分割线，悬停/拖拽时高亮为 `2px var(--color-brand)`。双击拖拽条重置比例。 |
+| **面板工具栏（Pane Toolbar）** | 高度 `40px`，左右内边距 `12px` | 与左侧输入区顶部对齐；所有按钮高度固定 `28px`，视觉基线严格垂直居中。 |
+| **底部状态栏（可选 Status Bar）** | 高度 `26px`，左右内边距 `12px` | 显示 JSON 合法状态、字符/字节数、行列位置、大数保真状态。 |
+
+### 3.2 目录/展示型页面（如「应用广场」、设置、文档）
+采用 **Fluent 2 12 栏弹性栅格**：
+- 容器最大宽度 `1280px`，居中显示；
+- 桌面端左右外边距 `24px`，列间距（Gutter）`16px`；
+- 工具卡片网格：桌面端 4 列（`xl`）/ 3 列（`lg`），平板 2 列（`md`），移动端 1 列（`sm`）。
+
+---
+
+## 4. 组件尺寸、对齐与视觉层级
+
+### 4.1 统一控件尺寸阶梯
+| 尺寸 | 高度 | 适用组件 |
+| :--- | :--- | :--- |
+| `xs` | `24px` | 树节点内联操作按钮、状态 Badge、快捷键 `kbd` |
+| `sm` | `28px` | **工具栏图标按钮（`28×28px`）**、工具栏文字按钮、复选框行 |
+| `md` | `32px` | 常规主/次按钮、下拉选择框、标准文本输入框 |
+| `lg` | `36px` | 全局搜索框（Command Palette）、移动端触摸按钮 |
+
+### 4.2 对齐与图标规范
+- **图标规格**：统一使用 `lucide-react`，工具栏与导航图标固定 `16px × 16px`，线宽 `strokeWidth={1.75}`；内联微操作图标固定 `14px × 14px`。
+- **工具栏分组**：按功能逻辑分组（编辑处理组：压缩/转义/格式化/排序；文件组：清空/下载/复制；视图组：展开/折叠/保留转义），组内间距 `4px`，组间使用 `1px × 16px` 竖向分割线（`--color-border-subtle`）加左右 `4px` 间距。
+- **焦点与无障碍**：所有可交互元素必须支持键盘 Tab 聚焦，使用统一焦点环 `outline: 2px solid var(--color-brand); outline-offset: 1px;`；纯图标按钮必须提供 `aria-label` 与 Tooltip。
+
+### 4.3 留白与视觉层级策略
+1. **第一层级（焦点内容）**：左侧代码区与右侧 JSON 树形区使用最高对比度底色（`--color-bg-surface`）与主文本色，确保开发者视线第一时间聚焦在数据本身。
+2. **第二层级（操作控制）**：一级导航与面板工具栏使用次级文本色与克制的悬停底色，不抢夺数据区的视觉权重；仅将核心操作（如「一键修复 JSON」、激活状态 Tab）赋予品牌翡翠绿。
+3. **第三层级（辅助信息）**：行号、节点数量（`{5}` / `[12]`）、顶部提示语（`可点击键值进行编辑`）使用 `--color-text-muted` 与 `12px` 字号。
+4. **呼吸感控制**：JSON 树形视图每层缩进 `20px`，配合 `1px` 极淡纵向引导线；行高 `24px`，保证既高密度又不易误点。
+
+---
+
+## 5. 响应式断点与移动端适配
+
+采用 4 档统一断点（与 Tailwind CSS 默认断点及 Carbon/Fluent 区间对齐）：
+
+| 断点 | 视口宽度 | 布局适配策略 |
+| :--- | :--- | :--- |
+| **`sm`（移动端）** | `< 640px` | 隐藏二级栏冗余标语，工具分类改为横向可滑动（隐藏滚动条）或收纳进菜单抽屉；主工作区**取消左右并排**，切换为顶部 Segmented Tab（`原始 JSON` / `格式化视图`）；工具栏支持横向滚动；按钮点击热区不小于 `36px`。 |
+| **`md`（平板/窄窗）** | `640px – 1023px` | 主工作区默认切换为上下分栏或 Tab 切换（保留快捷切换按钮）；一级导航次级链接收纳进更多菜单。 |
+| **`lg`（标准桌面）** | `1024px – 1439px` | 完整双层导航 + 左右 `SplitPane`（45% / 55%）；工具栏所有核心图标一行展示不折行。 |
+| **`xl`（宽屏桌面）** | `>= 1440px` | 全宽工作台延展，左右分栏充裕，支持开启全屏模式专注查看大型 JSON。 |
+
+---
+
+## 6. 视觉验收标准（Visual QA Checklist）
+
+每次完成或修改前端页面后，必须实际启动应用并在真实浏览器中截图检查以下 6 项，发现任何缺陷立即修复并复验：
+
+1. **布局完整性**：全视口 `100dvh` 无意外双滚动条，SplitPane 拖拽顺滑，无元素被裁切或重叠。
+2. **对齐精度**：导航栏、二级分类栏、面板工具栏所有图标与文字严格垂直居中对齐，边距符合 4px 栅格。
+3. **留白与密度**：既无大块无意义空白，也无文字/按钮贴边拥挤现象。
+4. **视觉层级与对比度**：浅色与深色模式下，JSON 语法色、错误提示、按钮状态均清晰可读。
+5. **边界态表现**：空内容状态、超长单行字符串、深层嵌套 JSON、非法语法报错面板均排版整洁不撑破容器。
+6. **移动端适配（`390×844`）**：无横向页面溢出，Tab 切换与工具栏操作清晰易点。
