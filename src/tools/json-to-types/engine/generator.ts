@@ -359,7 +359,7 @@ function emitTypeScript(root: IrType, rootName: string, opts: TypeGenOptions): {
 /* ============================================================================
  * Go Emitter
  * ============================================================================ */
-function goTypeRef(t: IrType, inlineStructs: boolean, indent = 0): string {
+function goTypeRef(t: IrType, inlineStructs: boolean, indent = 0, omitEmptyAll = false): string {
   switch (t.kind) {
     case 'string':
       return 'string';
@@ -375,16 +375,16 @@ function goTypeRef(t: IrType, inlineStructs: boolean, indent = 0): string {
     case 'any':
       return 'any';
     case 'array':
-      return `[]${goTypeRef(t.element, inlineStructs, indent)}`;
+      return `[]${goTypeRef(t.element, inlineStructs, indent, omitEmptyAll)}`;
     case 'object': {
       if (!inlineStructs) return t.name;
-      return emitGoStructBody(t, true, indent, false);
+      return emitGoStructBody(t, true, indent, omitEmptyAll);
     }
     case 'union': {
       const nonNull = t.members.filter((m) => m.kind !== 'null');
       const hasNull = nonNull.length < t.members.length;
       if (nonNull.length === 1) {
-        const inner = goTypeRef(nonNull[0], inlineStructs, indent);
+        const inner = goTypeRef(nonNull[0], inlineStructs, indent, omitEmptyAll);
         if (hasNull && !inner.startsWith('[]') && inner !== 'any' && !inner.startsWith('*')) {
           return `*${inner}`;
         }
@@ -393,6 +393,15 @@ function goTypeRef(t: IrType, inlineStructs: boolean, indent = 0): string {
       return 'any';
     }
   }
+}
+
+function formatGoStructTag(originalKey: string, omit: string): string {
+  const escaped = originalKey.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const inner = `json:"${escaped}${omit}"`;
+  if (inner.includes('`')) {
+    return JSON.stringify(inner);
+  }
+  return `\`${inner}\``;
 }
 
 function emitGoStructBody(
@@ -415,13 +424,13 @@ function emitGoStructBody(
     }
     usedGoNames.add(fieldName);
 
-    let typeStr = goTypeRef(f.type, inlineStructs, indent + 1);
+    let typeStr = goTypeRef(f.type, inlineStructs, indent + 1, omitEmptyAll);
     const isNullable = f.optional || (f.type.kind === 'union' && f.type.members.some((m) => m.kind === 'null'));
     if (f.optional && !typeStr.startsWith('*') && !typeStr.startsWith('[]') && typeStr !== 'any') {
       typeStr = `*${typeStr}`;
     }
     const omit = omitEmptyAll || isNullable ? ',omitempty' : '';
-    const tag = `\`json:"${f.originalKey.replace(/"/g, '\\"')}${omit}"\``;
+    const tag = formatGoStructTag(f.originalKey, omit);
     return `${pad}${fieldName} ${typeStr} ${tag}`;
   });
 
@@ -437,7 +446,7 @@ function emitGo(root: IrType, rootName: string, opts: TypeGenOptions): { code: s
       const code = `type ${rootName} ${emitGoStructBody(root, true, 0, omitAll)}`;
       return { code, typeCount: 1 };
     }
-    const code = `type ${rootName} ${goTypeRef(root, true, 0)}`;
+    const code = `type ${rootName} ${goTypeRef(root, true, 0, omitAll)}`;
     return { code, typeCount: 1 };
   }
 
@@ -445,7 +454,7 @@ function emitGo(root: IrType, rootName: string, opts: TypeGenOptions): { code: s
   const blocks: string[] = [];
 
   if (root.kind !== 'object') {
-    blocks.push(`type ${rootName} ${goTypeRef(root, false, 0)}`);
+    blocks.push(`type ${rootName} ${goTypeRef(root, false, 0, omitAll)}`);
   }
 
   for (const obj of objects) {
@@ -485,7 +494,11 @@ function javaTypeRef(t: IrType): string {
   }
 }
 
-function emitJava(root: IrType, rootName: string, opts: TypeGenOptions): { code: string; typeCount: number } {
+function emitJava(
+  root: IrType,
+  rootName: string,
+  opts: TypeGenOptions,
+): { code: string; typeCount: number; primaryTypeName: string } {
   const objects = collectNamedObjects(root);
   const style = opts.javaStyle ?? 'record';
   const useLombok = style === 'class' && opts.javaLombok !== false;
@@ -574,9 +587,11 @@ function emitJava(root: IrType, rootName: string, opts: TypeGenOptions): { code:
   }
 
   const header = imports.size > 0 ? `${Array.from(imports).sort().join('\n')}\n\n` : '';
+  const primaryTypeName = objects.length > 0 ? objects[0].name : rootName;
   return {
     code: `${header}${blocks.join('\n\n')}`,
     typeCount: Math.max(1, blocks.length),
+    primaryTypeName,
   };
 }
 
@@ -586,7 +601,7 @@ function emitJava(root: IrType, rootName: string, opts: TypeGenOptions): { code:
 export function generateTypesFromJson(input: string, options: TypeGenOptions): TypeGenResult {
   const rootName = toPascalCase(options.rootName || 'Root', 'Root');
   const ext = options.language === 'typescript' ? 'ts' : options.language === 'go' ? 'go' : 'java';
-  const filename = options.language === 'go' ? `${rootName.toLowerCase()}.${ext}` : `${rootName}.${ext}`;
+  let filename = options.language === 'go' ? `${rootName.toLowerCase()}.${ext}` : `${rootName}.${ext}`;
 
   if (!input.trim()) {
     return { ok: false, code: '', typeCount: 0, lineCount: 0, filename };
@@ -598,12 +613,22 @@ export function generateTypesFromJson(input: string, options: TypeGenOptions): T
   }
 
   const ir = inferAstToIr(parsed.ast, rootName);
+  if (options.language === 'java') {
+    const emitted = emitJava(ir, rootName, options);
+    filename = `${emitted.primaryTypeName}.java`;
+    return {
+      ok: true,
+      code: emitted.code,
+      typeCount: emitted.typeCount,
+      lineCount: emitted.code.split('\n').length,
+      filename,
+    };
+  }
+
   const emitted =
     options.language === 'typescript'
       ? emitTypeScript(ir, rootName, options)
-      : options.language === 'go'
-        ? emitGo(ir, rootName, options)
-        : emitJava(ir, rootName, options);
+      : emitGo(ir, rootName, options);
 
   return {
     ok: true,

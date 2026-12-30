@@ -501,6 +501,26 @@ export default function JsonToTypesPage() {
           borderColor: 'var(--color-border-subtle)',
         }}
       >
+        <div
+          className="flex sm:hidden items-center gap-1 h-[24px] px-2 rounded-[5px] border shrink-0"
+          style={{
+            backgroundColor: 'var(--color-bg-surface)',
+            borderColor: 'var(--color-border-subtle)',
+          }}
+        >
+          <span className="text-[11px] select-none" style={{ color: 'var(--color-text-muted)' }}>
+            根名
+          </span>
+          <input
+            type="text"
+            value={rootName}
+            onChange={(e) => setRootName(e.target.value)}
+            placeholder="Root"
+            aria-label="根类型名称"
+            className="w-[72px] bg-transparent border-0 outline-none font-mono-code text-[11.5px]"
+            style={{ color: 'var(--color-text-primary)' }}
+          />
+        </div>
         {language === 'typescript' && (
           <>
             <div

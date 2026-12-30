@@ -119,9 +119,8 @@ export function MainLayout({ children }: MainLayoutProps) {
 
   const isDirectory = location.pathname === '/directory';
   const activeTool = getToolByPath(location.pathname);
-  const activeToolId = activeTool?.id ?? 'json-formatter';
   const activeCategory = TOOL_CATEGORIES.find((c) => c.id === activeTool?.category);
-  const isCurrentFav = favorites.includes(activeToolId);
+  const isCurrentFav = activeTool ? favorites.includes(activeTool.id) : false;
   const readyCount = TOOLS_REGISTRY.filter((t) => t.status === 'ready').length;
 
   useEffect(() => {
@@ -131,12 +130,22 @@ export function MainLayout({ children }: MainLayoutProps) {
   }, []);
 
   useEffect(() => {
+    const descEl = document.querySelector('meta[name="description"]');
     if (isDirectory) {
       document.title = '应用广场 — OpenJson';
+      descEl?.setAttribute(
+        'content',
+        'OpenJson 应用广场 — 全部 14 款开源纯本地运行的开发者在线工具合集。',
+      );
     } else if (activeTool) {
       document.title = `${activeTool.shortName ?? activeTool.name} — OpenJson`;
+      descEl?.setAttribute('content', `${activeTool.name}：${activeTool.description} — OpenJson`);
     } else {
       document.title = 'OpenJson — 开源 JSON 格式化与在线工具';
+      descEl?.setAttribute(
+        'content',
+        'OpenJson — 开源、无广告、纯本地隐私优先的在线 JSON 格式化、树形编辑与开发者工具平台',
+      );
     }
   }, [activeTool, isDirectory]);
 
@@ -265,7 +274,7 @@ export function MainLayout({ children }: MainLayoutProps) {
               {/* Multi-Column Extensible Tools Mega-Menu */}
               {megaMenuOpen && (
                 <div
-                  className="absolute left-0 top-[42px] w-[min(92vw,660px)] rounded-[12px] border p-4"
+                  className="fixed inset-x-3 top-[58px] sm:inset-x-auto sm:absolute sm:left-0 sm:top-[42px] sm:w-[min(92vw,660px)] rounded-[12px] border p-4"
                   style={{
                     backgroundColor: 'var(--color-bg-elevated)',
                     borderColor: 'var(--color-border-subtle)',
@@ -449,19 +458,21 @@ export function MainLayout({ children }: MainLayoutProps) {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                toggleFavorite(activeToolId);
-                pushToast('info', isCurrentFav ? '已取消收藏当前工具' : '已收藏当前工具');
-              }}
-              aria-label={isCurrentFav ? '取消收藏' : '收藏当前工具'}
-              title={isCurrentFav ? '已收藏' : '收藏当前工具'}
-              className="hidden sm:flex w-8 h-8 items-center justify-center rounded-[7px] transition-colors hover:bg-[var(--color-bg-hover)]"
-              style={{ color: isCurrentFav ? 'var(--color-warning)' : 'var(--color-text-secondary)' }}
-            >
-              <Star size={16} strokeWidth={1.75} fill={isCurrentFav ? 'currentColor' : 'none'} />
-            </button>
+            {activeTool && (
+              <button
+                type="button"
+                onClick={() => {
+                  toggleFavorite(activeTool.id);
+                  pushToast('info', isCurrentFav ? '已取消收藏当前工具' : '已收藏当前工具');
+                }}
+                aria-label={isCurrentFav ? '取消收藏' : '收藏当前工具'}
+                title={isCurrentFav ? '已收藏' : '收藏当前工具'}
+                className="hidden sm:flex w-8 h-8 items-center justify-center rounded-[7px] transition-colors hover:bg-[var(--color-bg-hover)]"
+                style={{ color: isCurrentFav ? 'var(--color-warning)' : 'var(--color-text-secondary)' }}
+              >
+                <Star size={16} strokeWidth={1.75} fill={isCurrentFav ? 'currentColor' : 'none'} />
+              </button>
+            )}
 
             <button
               type="button"
@@ -479,7 +490,7 @@ export function MainLayout({ children }: MainLayoutProps) {
             </button>
 
             <a
-              href="https://github.com"
+              href="https://github.com/anka-io/json"
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub 开源仓库"

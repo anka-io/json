@@ -99,4 +99,31 @@ describe('JSON Utility Operations', () => {
     const repaired = repairJsonString("{name: 'OpenJson', list: [1, 2,],}", 0);
     expect(repaired).toBe('{"name":"OpenJson","list":[1,2]}');
   });
+
+  it('guards against excessive nesting depth with a well-formed error', () => {
+    const deep = '['.repeat(600) + ']'.repeat(600);
+    const res = parseJsonAst(deep);
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error.line).toBe(1);
+    expect(typeof res.error.column).toBe('number');
+    expect(res.error.message).toContain('512');
+  });
+
+  it('does not break JSON syntax when unescaping Unicode control or quote escapes', () => {
+    const src = '{"a":"\\u4e2d\\u0022\\u000a\\\\u4e2d"}';
+    const out = unicodeToChinese(src);
+    expect(out).toBe('{"a":"中\\u0022\\u000a\\\\u4e2d"}');
+    expect(parseJsonAst(out).ok).toBe(true);
+  });
+
+  it('updates and deletes exact duplicate-key entry by entryIndex', () => {
+    const res = parseJsonAst('{"k":1,"k":2}');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const updated = updateNodeAtPath(res.ast, ['k'], parseInlineValue('99'), 1);
+    expect(serializeJsonAst(updated, { indent: 0 })).toBe('{"k":1,"k":99}');
+    const deleted = deleteNodeAtPath(updated, ['k'], 0);
+    expect(serializeJsonAst(deleted, { indent: 0 })).toBe('{"k":99}');
+  });
 });

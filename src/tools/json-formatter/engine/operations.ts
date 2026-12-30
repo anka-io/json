@@ -61,13 +61,26 @@ export function unescapeJsonText(input: string): string | null {
 }
 
 export function unicodeToChinese(input: string): string {
-  return input.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
-    String.fromCharCode(parseInt(hex, 16)),
-  );
+  return input.replace(/(\\*)(?:\\u([0-9a-fA-F]{4}))/g, (match, slashes: string, hex: string) => {
+    // Odd number of preceding backslashes means \u is itself escaped (e.g. \\u4e2d)
+    if (slashes.length % 2 === 1) return match;
+    const code = parseInt(hex, 16);
+    // Never unescape control chars, double quote, backslash, or surrogate halves that could break JSON
+    if (
+      code < 0x20 ||
+      code === 0x22 ||
+      code === 0x5c ||
+      code === 0x7f ||
+      (code >= 0xd800 && code <= 0xdfff)
+    ) {
+      return match;
+    }
+    return slashes + String.fromCharCode(code);
+  });
 }
 
 export function chineseToUnicode(input: string): string {
-  return input.replace(/[\u4e00-\u9fff]/g, (ch) => {
+  return input.replace(/[\u0080-\uffff]/g, (ch) => {
     return '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');
   });
 }

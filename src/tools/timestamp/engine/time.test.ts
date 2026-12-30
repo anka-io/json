@@ -27,4 +27,11 @@ describe('Timestamp Converter Engine', () => {
     expect(rows[1].output).toContain('秒:');
     expect(rows[2].ok).toBe(false);
   });
+
+  it('parses YYYY-MM-DD consistently with local YYYY-MM-DD 00:00:00', () => {
+    const d1 = parseTimestampOrDate('2026-01-01');
+    const d2 = parseTimestampOrDate('2026-01-01 00:00:00');
+    expect(d1.ok && d2.ok).toBe(true);
+    expect(d1.epochMs).toBe(d2.epochMs);
+  });
 });

@@ -3,15 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="OpenJson — 开源、无广告、本地隐私优先的在线 JSON 格式化与开发者工具平台" />
+    <meta
+      name="description"
+      content="OpenJson — 开源、无广告、纯本地隐私优先的在线 JSON 格式化、树形编辑与开发者工具平台"
+    />
+    <meta name="theme-color" content="#00b96b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="OpenJson" />
+    <meta property="og:title" content="OpenJson — 开源 JSON 格式化与在线开发者工具" />
+    <meta
+      property="og:description"
+      content="纯前端本地运行、零数据上传、64位大数精度保真，覆盖 JSON / Diff / 类型生成 / JSONPath / YAML / SQL / JWT / Base64 / 密码生成等 14 款开发者工具。"
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="OpenJson — 开源 JSON 格式化与在线开发者工具" />
+    <meta
+      name="twitter:description"
+      content="开源、无广告、纯本地运行的开发者工具平台，支持 64 位大数保真与交互式树形编辑。"
+    />
     <title>OpenJson — 开源 JSON 格式化与在线工具</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('openjson:theme');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

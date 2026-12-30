@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft,
   ArrowDownAZ,
@@ -54,9 +54,12 @@ export default function JsonFormatterPage() {
   const splitRatio = useAppStore((s) => s.splitRatio);
   const setSplitRatio = useAppStore((s) => s.setSplitRatio);
   const addHistory = useAppStore((s) => s.addHistory);
+  const pendingRestore = useAppStore((s) => s.pendingRestore);
+  const clearPendingRestore = useAppStore((s) => s.clearPendingRestore);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [rawInput, setRawInput] = useState<string>('');
+  const deferredInput = useDeferredValue(rawInput);
   const [indentSize, setIndentSize] = useState<IndentOption>(2);
   const [preserveEscapes, setPreserveEscapes] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<RightViewMode>('tree');
@@ -80,16 +83,24 @@ export default function JsonFormatterPage() {
       const detail = (e as CustomEvent<{ content: string }>).detail;
       if (detail?.content !== undefined) {
         setRawInput(detail.content);
+        clearPendingRestore();
       }
     };
     window.addEventListener(RESTORE_HISTORY_EVENT, onRestore);
     return () => window.removeEventListener(RESTORE_HISTORY_EVENT, onRestore);
-  }, []);
+  }, [clearPendingRestore]);
+
+  useEffect(() => {
+    if (pendingRestore && pendingRestore.toolId === 'json-formatter') {
+      setRawInput(pendingRestore.content);
+      clearPendingRestore();
+    }
+  }, [pendingRestore, clearPendingRestore]);
 
   const parseResult = useMemo(() => {
-    if (!rawInput.trim()) return null;
-    return parseJsonAst(rawInput);
-  }, [rawInput]);
+    if (!deferredInput.trim()) return null;
+    return parseJsonAst(deferredInput);
+  }, [deferredInput]);
 
   const hasSyntaxError = Boolean(parseResult && !parseResult.ok);
 
@@ -184,6 +195,7 @@ export default function JsonFormatterPage() {
       indent: indentSize,
       preserveEscapes,
       sortKeys: nextOrder,
+      escapeUnicode: unicodeEscaped,
     });
     if (sorted !== null) {
       setRawInput(sorted);
@@ -250,6 +262,11 @@ export default function JsonFormatterPage() {
   };
 
   const handleFileUpload = (file: File) => {
+    const MAX_FILE_BYTES = 15 * 1024 * 1024;
+    if (file.size > MAX_FILE_BYTES) {
+      pushToast('error', `文件体积过大（${formatBytes(file.size)}），浏览器本地解析建议不超过 15 MB`);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const text = typeof reader.result === 'string' ? reader.result : '';
@@ -261,14 +278,17 @@ export default function JsonFormatterPage() {
       addHistory('json-formatter', text);
       pushToast('success', `已导入 ${file.name}`);
     };
+    reader.onerror = () => {
+      pushToast('error', `读取文件 ${file.name} 失败`);
+    };
     reader.readAsText(file);
   };
 
   const handleEditValue = useCallback(
-    (path: PathSegment[], nextRawInput: string) => {
+    (path: PathSegment[], nextRawInput: string, entryIndex?: number) => {
       if (!parseResult || !parseResult.ok) return;
       const nextNode = parseInlineValue(nextRawInput);
-      const nextAst = updateNodeAtPath(parseResult.ast, path, nextNode);
+      const nextAst = updateNodeAtPath(parseResult.ast, path, nextNode, entryIndex);
       setRawInput(serializeJsonAst(nextAst, { indent: indentSize, preserveEscapes }));
     },
     [parseResult, indentSize, preserveEscapes],
@@ -284,9 +304,9 @@ export default function JsonFormatterPage() {
   );
 
   const handleDeleteNode = useCallback(
-    (path: PathSegment[]) => {
+    (path: PathSegment[], entryIndex?: number) => {
       if (!parseResult || !parseResult.ok) return;
-      const nextAst = deleteNodeAtPath(parseResult.ast, path);
+      const nextAst = deleteNodeAtPath(parseResult.ast, path, entryIndex);
       setRawInput(serializeJsonAst(nextAst, { indent: indentSize, preserveEscapes }));
       pushToast('info', '已删除节点');
     },
@@ -294,10 +314,10 @@ export default function JsonFormatterPage() {
   );
 
   const subBtnClass =
-    'btn-ghost-action h-[26px] px-1.5 xl:px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
+    'btn-ghost-action h-8 sm:h-[26px] px-2 sm:px-1.5 xl:px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   const headerGhostBtnClass =
-    'btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
+    'btn-ghost-action h-8 sm:h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   /* ========================================================================
    * LEFT PANE CARD — Symmetrical Header (44px) + Sub-bar (36px) + Editor + Footer (32px)
@@ -417,9 +437,9 @@ export default function JsonFormatterPage() {
         </div>
       </div>
 
-      {/* Left Sub-Action Bar (36px) — Clear labelled source operations */}
+      {/* Left Sub-Action Bar (36px desktop, comfortable touch height on mobile) */}
       <div
-        className="shrink-0 h-[36px] px-2.5 xl:px-3 border-b flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar"
+        className="shrink-0 h-[42px] sm:h-[36px] px-2.5 xl:px-3 border-b flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar"
         style={{
           backgroundColor: 'var(--color-bg-subtle)',
           borderColor: 'var(--color-border-subtle)',
@@ -667,7 +687,7 @@ export default function JsonFormatterPage() {
 
       {/* Right Sub-Action Bar (36px) — Tree & View Controls */}
       <div
-        className="shrink-0 h-[36px] px-3 border-b flex items-center justify-between gap-2 overflow-x-auto no-scrollbar"
+        className="shrink-0 h-[42px] sm:h-[36px] px-3 border-b flex items-center justify-between gap-2 overflow-x-auto no-scrollbar"
         style={{
           backgroundColor: 'var(--color-bg-subtle)',
           borderColor: 'var(--color-border-subtle)',
@@ -675,24 +695,26 @@ export default function JsonFormatterPage() {
         }}
       >
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleToggleCollapseAll}
-            className="btn-surface h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
-            title={isCollapsedAll ? '展开全部节点' : '折叠全部子节点'}
-          >
-            {isCollapsedAll ? (
-              <>
-                <ChevronsUpDown size={13} strokeWidth={1.8} />
-                <span>全部展开</span>
-              </>
-            ) : (
-              <>
-                <ChevronsDownUp size={13} strokeWidth={1.8} />
-                <span>全部折叠</span>
-              </>
-            )}
-          </button>
+          {viewMode === 'tree' && (
+            <button
+              type="button"
+              onClick={handleToggleCollapseAll}
+              className="btn-surface h-8 sm:h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+              title={isCollapsedAll ? '展开全部节点' : '折叠全部子节点'}
+            >
+              {isCollapsedAll ? (
+                <>
+                  <ChevronsUpDown size={13} strokeWidth={1.8} />
+                  <span>全部展开</span>
+                </>
+              ) : (
+                <>
+                  <ChevronsDownUp size={13} strokeWidth={1.8} />
+                  <span>全部折叠</span>
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleToggleUnicode}
@@ -734,6 +756,47 @@ export default function JsonFormatterPage() {
           点击键值可直接编辑
         </span>
       </div>
+
+      {/* Mobile Tree Search Strip (< 640px) */}
+      {viewMode === 'tree' && parseResult?.ok && (
+        <div
+          className="sm:hidden shrink-0 px-3 py-2 border-b"
+          style={{
+            backgroundColor: 'var(--color-bg-surface)',
+            borderColor: 'var(--color-border-subtle)',
+          }}
+        >
+          <div
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border focus-within:border-[var(--color-brand)]"
+            style={{
+              backgroundColor: 'var(--color-bg-subtle)',
+              borderColor: 'var(--color-border-subtle)',
+            }}
+          >
+            <Search size={13} strokeWidth={1.8} style={{ color: 'var(--color-text-muted)' }} className="shrink-0" />
+            <input
+              type="text"
+              value={treeSearch}
+              onChange={(e) => setTreeSearch(e.target.value)}
+              placeholder="筛选 JSON 键或值..."
+              aria-label="筛选 JSON 键或值"
+              className="w-full bg-transparent border-0 outline-none text-[12.5px] min-w-0"
+              style={{ color: 'var(--color-text-primary)' }}
+            />
+            {treeSearch && (
+              <button
+                type="button"
+                onClick={() => setTreeSearch('')}
+                aria-label="清除筛选"
+                className="shrink-0 p-0.5 rounded-[4px] hover:bg-[var(--color-bg-hover)]"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                <X size={13} strokeWidth={2} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Right Content Body */}
       <div className="flex-1 min-h-0 relative overflow-hidden">

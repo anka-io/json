@@ -318,7 +318,7 @@ function parseFilterAtom(token: string, current: JsonAstNode, root: JsonAstNode)
     }
     return Number(t);
   }
-  if (/^-?\d+\.\d+$/.test(t)) return Number(t);
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(t)) return Number(t);
   throw new Error(`无法解析过滤值 "${t}"`);
 }
 
@@ -396,17 +396,64 @@ function splitTopLevelLogical(expr: string, operator: '||' | '&&'): string[] {
   return parts;
 }
 
+function splitTopLevelComparison(expr: string): { left: string; op: string; right: string } | null {
+  let depth = 0;
+  let inQuote: string | null = null;
+
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (inQuote) {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === inQuote) inQuote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inQuote = ch;
+    } else if (ch === '(' || ch === '[') {
+      depth++;
+    } else if (ch === ')' || ch === ']') {
+      depth--;
+    } else if (depth === 0) {
+      const two = expr.slice(i, i + 2);
+      if (two === '==' || two === '!=' || two === '<=' || two === '>=') {
+        const left = expr.slice(0, i).trim();
+        const right = expr.slice(i + 2).trim();
+        if (left && right) return { left, op: two, right };
+      } else if ((ch === '<' || ch === '>') && expr[i + 1] !== '=') {
+        const left = expr.slice(0, i).trim();
+        const right = expr.slice(i + 1).trim();
+        if (left && right) return { left, op: ch, right };
+      }
+    }
+  }
+  return null;
+}
+
 function evaluateFilter(rawExpr: string, current: JsonAstNode, root: JsonAstNode): boolean {
   let expr = rawExpr.trim();
   if (!expr) return false;
 
-  // Strip outer redundant parentheses
+  // Strip outer redundant parentheses (quote-aware)
   while (expr.startsWith('(') && expr.endsWith(')')) {
     let depth = 0;
+    let inQuote: string | null = null;
     let wrapsAll = true;
     for (let i = 0; i < expr.length - 1; i++) {
-      if (expr[i] === '(') depth++;
-      else if (expr[i] === ')') depth--;
+      const ch = expr[i];
+      if (inQuote) {
+        if (ch === '\\') {
+          i++;
+          continue;
+        }
+        if (ch === inQuote) inQuote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") inQuote = ch;
+      else if (ch === '(') depth++;
+      else if (ch === ')') depth--;
       if (depth === 0) {
         wrapsAll = false;
         break;
@@ -426,10 +473,6 @@ function evaluateFilter(rawExpr: string, current: JsonAstNode, root: JsonAstNode
     return andParts.every((p) => evaluateFilter(p, current, root));
   }
 
-  if (expr.startsWith('!')) {
-    return !evaluateFilter(expr.slice(1), current, root);
-  }
-
   // Regex match: @.title =~ /pattern/i
   const regexMatch = expr.match(/^(@[^\s]+|\$[^\s]+)\s*=~\s*\/(.+)\/([gimsuy]*)$/);
   if (regexMatch) {
@@ -442,13 +485,21 @@ function evaluateFilter(rawExpr: string, current: JsonAstNode, root: JsonAstNode
     }
   }
 
-  // Binary comparison
-  const cmpMatch = expr.match(/^(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)$/);
-  if (cmpMatch) {
-    const left = parseFilterAtom(cmpMatch[1], current, root);
-    const op = cmpMatch[2];
-    const right = parseFilterAtom(cmpMatch[3], current, root);
-    return compareValues(left, op, right);
+  // Quote- & bracket-aware binary comparison (checked before unary '!' so !@.a == false works naturally)
+  const cmp = splitTopLevelComparison(expr);
+  if (cmp) {
+    const evalSide = (token: string): FilterVal => {
+      const trimmed = token.trim();
+      if (trimmed.startsWith('!')) {
+        return !evaluateFilter(trimmed.slice(1), current, root);
+      }
+      return parseFilterAtom(trimmed, current, root);
+    };
+    return compareValues(evalSide(cmp.left), cmp.op, evalSide(cmp.right));
+  }
+
+  if (expr.startsWith('!')) {
+    return !evaluateFilter(expr.slice(1), current, root);
   }
 
   // Existence / truthiness check: e.g. [?(@.homepage)]

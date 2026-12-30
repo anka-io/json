@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Copy,
   Download,
+  File as FileIcon,
   Lock,
   Maximize2,
   Minimize2,
@@ -11,6 +12,7 @@ import {
   Trash2,
   Unlock,
   Upload,
+  X,
 } from 'lucide-react';
 import { SplitPane } from '@/components/SplitPane';
 import { useAppStore } from '@/core/store/useAppStore';
@@ -31,6 +33,7 @@ export default function Base64CodecPage() {
 
   const [mode, setMode] = useState<CodecMode>('encode');
   const [input, setInput] = useState<string>('');
+  const [uploadedFile, setUploadedFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [urlSafe, setUrlSafe] = useState<boolean>(false);
   const [noPadding, setNoPadding] = useState<boolean>(false);
   const [lineWrap76, setLineWrap76] = useState<boolean>(false);
@@ -39,11 +42,20 @@ export default function Base64CodecPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const result = useMemo(() => {
+    if (mode === 'encode' && uploadedFile) {
+      const output = encodeBytesToBase64(uploadedFile.bytes, { urlSafe, noPadding, lineWrap76 });
+      return {
+        ok: true,
+        output,
+        inputBytes: uploadedFile.bytes.length,
+        outputBytes: output.length,
+      };
+    }
     if (!input) return { ok: true, output: '', inputBytes: 0, outputBytes: 0 };
     return mode === 'encode'
       ? encodeTextBase64(input, { urlSafe, noPadding, lineWrap76 })
       : decodeBase64ToText(input);
-  }, [input, mode, urlSafe, noPadding, lineWrap76]);
+  }, [input, uploadedFile, mode, urlSafe, noPadding, lineWrap76]);
 
   const handleCopy = useCallback(async () => {
     if (!result.ok || !result.output) {
@@ -58,19 +70,28 @@ export default function Base64CodecPage() {
   const handleSwap = () => {
     if (!result.ok) return;
     const nextMode: CodecMode = mode === 'encode' ? 'decode' : 'encode';
+    setUploadedFile(null);
     setMode(nextMode);
     setInput(result.output);
     pushToast('info', nextMode === 'encode' ? '已切换为编码模式' : '已切换为解码模式');
   };
 
   const handleFileEncode = (file: File) => {
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_FILE_BYTES) {
+      pushToast('error', `文件体积过大（${formatBytes(file.size)}），本地 Base64 编码建议不超过 10 MB`);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const buf = reader.result as ArrayBuffer;
-      const b64 = encodeBytesToBase64(new Uint8Array(buf), { urlSafe, noPadding, lineWrap76 });
-      setMode('decode');
-      setInput(b64);
-      pushToast('success', `已将文件 ${file.name} 编码为 Base64（可直接复制或预览）`);
+      setMode('encode');
+      setInput('');
+      setUploadedFile({ name: file.name, bytes: new Uint8Array(buf) });
+      pushToast('success', `已将文件 ${file.name} 编码为 Base64，可在右侧直接复制或下载`);
+    };
+    reader.onerror = () => {
+      pushToast('error', `读取文件 ${file.name} 失败`);
     };
     reader.readAsArrayBuffer(file);
   };
@@ -135,6 +156,7 @@ export default function Base64CodecPage() {
           <button
             type="button"
             onClick={() => {
+              setUploadedFile(null);
               setMode('encode');
               setInput(SAMPLE_BASE64_TEXT);
             }}
@@ -154,8 +176,13 @@ export default function Base64CodecPage() {
           </button>
           <button
             type="button"
-            onClick={() => setInput('')}
-            disabled={!input}
+            onClick={() => {
+              setInput('');
+              setUploadedFile(null);
+            }}
+            disabled={!input && !uploadedFile}
+            aria-label="清空输入"
+            title="清空输入"
             className="btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 disabled:opacity-40"
           >
             <Trash2 size={13} strokeWidth={1.8} />
@@ -209,23 +236,66 @@ export default function Base64CodecPage() {
       </div>
 
       <div className="flex-1 min-h-0 p-3.5">
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={
-            mode === 'encode'
-              ? '输入任意文本（支持中文、JSON、Emoji）实时编码为 Base64...'
-              : '粘贴 Base64 字符串实时解码为 UTF-8 文本...'
-          }
-          spellCheck={false}
-          className="h-full w-full p-3 rounded-[8px] border resize-none outline-none font-mono-code leading-relaxed transition-colors focus:border-[var(--color-brand)]"
-          style={{
-            fontSize: 'var(--text-code)',
-            backgroundColor: 'var(--color-bg-subtle)',
-            borderColor: 'var(--color-border-subtle)',
-            color: 'var(--color-text-primary)',
-          }}
-        />
+        {mode === 'encode' && uploadedFile ? (
+          <div
+            className="h-full w-full rounded-[8px] border border-dashed flex flex-col items-center justify-center p-6 text-center gap-3"
+            style={{
+              backgroundColor: 'var(--color-bg-subtle)',
+              borderColor: 'var(--color-brand-border)',
+            }}
+          >
+            <div
+              className="w-12 h-12 rounded-[12px] flex items-center justify-center"
+              style={{ backgroundColor: 'var(--color-brand-subtle)', color: 'var(--color-brand)' }}
+            >
+              <FileIcon size={24} strokeWidth={1.8} />
+            </div>
+            <div>
+              <div className="text-[14px] font-semibold break-all" style={{ color: 'var(--color-text-primary)' }}>
+                {uploadedFile.name}
+              </div>
+              <div className="text-[12px] mt-1 font-mono-code" style={{ color: 'var(--color-text-muted)' }}>
+                原始体积：{formatBytes(uploadedFile.bytes.length)} · 右侧已实时生成 Base64 编码
+              </div>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="btn-surface h-8 px-3 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5"
+              >
+                <Upload size={13} strokeWidth={1.8} />
+                更换文件
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadedFile(null)}
+                className="btn-ghost-action h-8 px-3 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
+              >
+                <X size={13} strokeWidth={1.8} />
+                切回文本输入
+              </button>
+            </div>
+          </div>
+        ) : (
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={
+              mode === 'encode'
+                ? '输入任意文本（支持中文、JSON、Emoji）实时编码为 Base64...'
+                : '粘贴 Base64 字符串实时解码为 UTF-8 文本...'
+            }
+            spellCheck={false}
+            className="h-full w-full p-3 rounded-[8px] border resize-none outline-none font-mono-code leading-relaxed transition-colors focus:border-[var(--color-brand)]"
+            style={{
+              fontSize: 'var(--text-code)',
+              backgroundColor: 'var(--color-bg-subtle)',
+              borderColor: 'var(--color-border-subtle)',
+              color: 'var(--color-text-primary)',
+            }}
+          />
+        )}
       </div>
 
       <div
@@ -288,6 +358,7 @@ export default function Base64CodecPage() {
               pushToast('success', '已下载结果文件');
             }}
             title="下载文本文件"
+            aria-label="下载结果文件"
             className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center"
           >
             <Download size={14} strokeWidth={1.8} />
@@ -297,6 +368,7 @@ export default function Base64CodecPage() {
             type="button"
             onClick={() => setRightFullscreen((f) => !f)}
             title={rightFullscreen ? '退出全屏' : '全屏查看'}
+            aria-label={rightFullscreen ? '退出全屏' : '全屏查看'}
             className="btn-surface hidden lg:inline-flex w-7 h-7 rounded-[6px] items-center justify-center"
           >
             {rightFullscreen ? <Minimize2 size={14} strokeWidth={1.8} /> : <Maximize2 size={14} strokeWidth={1.8} />}

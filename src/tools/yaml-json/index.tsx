@@ -148,6 +148,8 @@ export default function YamlJsonPage() {
             type="button"
             onClick={() => setInput('')}
             disabled={!input}
+            aria-label="清空输入"
+            title="清空输入"
             className="btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] disabled:opacity-40"
           >
             <Trash2 size={13} strokeWidth={1.8} />
@@ -259,6 +261,7 @@ export default function YamlJsonPage() {
               pushToast('success', `已下载 converted.${ext}`);
             }}
             title="下载结果文件"
+            aria-label="下载结果文件"
             className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center"
           >
             <Download size={14} strokeWidth={1.8} />
@@ -268,6 +271,7 @@ export default function YamlJsonPage() {
             type="button"
             onClick={() => setRightFullscreen((f) => !f)}
             title={rightFullscreen ? '退出全屏' : '全屏查看'}
+            aria-label={rightFullscreen ? '退出全屏' : '全屏查看'}
             className="btn-surface hidden lg:inline-flex w-7 h-7 rounded-[6px] items-center justify-center"
           >
             {rightFullscreen ? <Minimize2 size={14} strokeWidth={1.8} /> : <Maximize2 size={14} strokeWidth={1.8} />}

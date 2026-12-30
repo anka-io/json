@@ -32,7 +32,7 @@ export interface JwtDecodeResult {
 export const SAMPLE_JWT_SECRET = 'openjson-dev-secret';
 
 function base64UrlToBytes(input: string): Uint8Array {
-  let b64 = input.replace(/-/g, '+').replace(/_/g, '/');
+  let b64 = input.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
   const pad = b64.length % 4;
   if (pad === 2) b64 += '==';
   else if (pad === 3) b64 += '=';
@@ -333,6 +333,10 @@ export async function signHmacJwtSegment(
   const hashName = HMAC_HASH_MAP[alg];
   if (!hashName) throw new Error(`仅支持 HS256 / HS384 / HS512 本地验签（当前为 ${alg}）`);
 
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('当前非安全上下文（需 HTTPS 或 localhost）无法调用浏览器 Web Crypto API');
+  }
+
   const keyBytes = secretIsBase64
     ? base64UrlToBytes(secret.trim())
     : new TextEncoder().encode(secret);
@@ -358,6 +362,13 @@ export async function verifyJwtHmacSignature(
   alg: string,
   secretIsBase64 = false,
 ): Promise<{ supported: boolean; valid: boolean; message: string }> {
+  if (alg.toLowerCase() === 'none') {
+    return {
+      supported: false,
+      valid: false,
+      message: '警告：alg 为 "none"，表示无签名 Token，请勿用于生产鉴权',
+    };
+  }
   if (!isHmacAlgorithm(alg)) {
     return {
       supported: false,

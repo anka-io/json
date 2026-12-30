@@ -91,4 +91,26 @@ describe('JSON to TypeScript / Go / Java Code Generator', () => {
     expect(res.ok).toBe(false);
     expect(res.error?.line).toBe(1);
   });
+
+  it('propagates goOmitEmpty into nested inline Go structs', () => {
+    const res = generateTypesFromJson('{"meta":{"author":"Alice"}}', {
+      language: 'go',
+      rootName: 'Doc',
+      goInlineStructs: true,
+      goOmitEmpty: true,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.code).toContain('Author string `json:"author,omitempty"`');
+  });
+
+  it('matches Java filename to the primary public type when root JSON is an array of objects', () => {
+    const res = generateTypesFromJson('[{"id":1}]', {
+      language: 'java',
+      rootName: 'Users',
+      javaStyle: 'record',
+    });
+    expect(res.ok).toBe(true);
+    expect(res.filename).toBe('User.java');
+    expect(res.code).toContain('public record User(');
+  });
 });

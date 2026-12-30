@@ -61,4 +61,24 @@ describe('JSONPath AST Evaluator', () => {
     const unclosed = evaluateJsonPath(SAMPLE_JSONPATH_DATA, '$.store.books[0');
     expect(unclosed.status).toBe('expr_error');
   });
+
+  it('handles operators inside quotes, unary negation precedence, and scientific notation', () => {
+    const data = JSON.stringify({
+      items: [
+        { label: 'a < b', active: false, score: 150 },
+        { label: 'ok', active: true, score: 50 },
+      ],
+    });
+    const quoted = evaluateJsonPath(data, '$.items[?(@.label == "a < b")].score', true);
+    expect(quoted.status).toBe('ready');
+    expect(quoted.formattedOutput).toBe('150');
+
+    const neg = evaluateJsonPath(data, '$.items[?(!@.active == true)].score', true);
+    expect(neg.status).toBe('ready');
+    expect(neg.formattedOutput).toBe('150');
+
+    const sci = evaluateJsonPath(data, '$.items[?(@.score > 1e2)].score', true);
+    expect(sci.status).toBe('ready');
+    expect(sci.formattedOutput).toBe('150');
+  });
 });

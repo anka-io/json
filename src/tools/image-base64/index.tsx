@@ -27,6 +27,7 @@ export default function ImageBase64Page() {
   const [rawBase64, setRawBase64] = useState<string>('');
   const [outputMode, setOutputMode] = useState<OutputMode>('dataurl');
   const [dimensions, setDimensions] = useState<{ w: number; h: number } | null>(null);
+  const [imgLoadError, setImgLoadError] = useState<boolean>(false);
   const [dragging, setDragging] = useState<boolean>(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -36,9 +37,19 @@ export default function ImageBase64Page() {
     [parsed, outputMode],
   );
 
+  useEffect(() => {
+    setDimensions(null);
+    setImgLoadError(false);
+  }, [parsed.dataUrl]);
+
   const handleImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       pushToast('error', '请选择图片文件（PNG / JPG / WebP / GIF / SVG）');
+      return;
+    }
+    const MAX_IMG_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_IMG_BYTES) {
+      pushToast('error', `图片体积过大（${formatBytes(file.size)}），本地转换建议不超过 10 MB`);
       return;
     }
     const reader = new FileReader();
@@ -47,6 +58,9 @@ export default function ImageBase64Page() {
         setRawBase64(reader.result);
         pushToast('success', `已转换 ${file.name} (${formatBytes(file.size)})`);
       }
+    };
+    reader.onerror = () => {
+      pushToast('error', `读取图片 ${file.name} 失败`);
     };
     reader.readAsDataURL(file);
   };
@@ -73,14 +87,29 @@ export default function ImageBase64Page() {
   }, []);
 
   const handleDownloadImage = () => {
-    if (!parsed.ok) return;
-    const a = document.createElement('a');
-    a.href = parsed.dataUrl;
-    a.download = `openjson-image.${parsed.ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    pushToast('success', `已下载 openjson-image.${parsed.ext}`);
+    if (!parsed.ok || imgLoadError) {
+      pushToast('error', '当前 Base64 不是有效的图片数据，无法下载');
+      return;
+    }
+    try {
+      const binary = atob(parsed.pureBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: parsed.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `openjson-image.${parsed.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      pushToast('success', `已下载 openjson-image.${parsed.ext}`);
+    } catch {
+      pushToast('error', '图片还原失败，请检查 Base64 内容是否完整');
+    }
   };
 
   const handleCopy = async () => {
@@ -145,11 +174,12 @@ export default function ImageBase64Page() {
             <Upload size={12} strokeWidth={1.85} />
             选择图片
           </button>
-          {parsed.ok && (
+          {parsed.ok && !imgLoadError && (
             <button
               type="button"
               onClick={handleDownloadImage}
               title="将 Base64 还原为图片下载"
+              aria-label="下载还原后的图片"
               className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center"
             >
               <Download size={13} strokeWidth={1.8} />
@@ -160,40 +190,64 @@ export default function ImageBase64Page() {
 
       <div className="flex-1 min-h-0 p-4 flex flex-col items-center justify-center overflow-auto">
         {parsed.ok ? (
-          <div className="flex flex-col items-center gap-3 max-w-full">
+          imgLoadError ? (
             <div
-              className="p-4 rounded-[10px] border max-w-full flex items-center justify-center"
+              className="max-w-[400px] rounded-[10px] border p-4 flex items-start gap-2.5 text-[12.5px]"
               style={{
-                borderColor: 'var(--color-border-subtle)',
-                backgroundImage:
-                  'linear-gradient(45deg, var(--color-bg-subtle) 25%, transparent 25%), linear-gradient(-45deg, var(--color-bg-subtle) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--color-bg-subtle) 75%), linear-gradient(-45deg, transparent 75%, var(--color-bg-subtle) 75%)',
-                backgroundSize: '16px 16px',
-                backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
+                backgroundColor: 'var(--color-error-bg)',
+                borderColor: 'var(--color-error-border)',
+                color: 'var(--color-error)',
               }}
             >
-              <img
-                src={parsed.dataUrl}
-                alt="Base64 预览"
-                onLoad={(e) => {
-                  const img = e.currentTarget;
-                  setDimensions({ w: img.naturalWidth, h: img.naturalHeight });
+              <AlertCircle size={18} strokeWidth={1.8} className="shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold">图片解码预览失败</div>
+                <p className="m-0 mt-1" style={{ color: 'var(--color-text-primary)' }}>
+                  当前 Base64 内容无法被浏览器渲染为有效图片，请检查编码是否完整或 MIME 类型是否匹配。
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 max-w-full">
+              <div
+                className="p-4 rounded-[10px] border max-w-full flex items-center justify-center"
+                style={{
+                  borderColor: 'var(--color-border-subtle)',
+                  backgroundImage:
+                    'linear-gradient(45deg, var(--color-bg-subtle) 25%, transparent 25%), linear-gradient(-45deg, var(--color-bg-subtle) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--color-bg-subtle) 75%), linear-gradient(-45deg, transparent 75%, var(--color-bg-subtle) 75%)',
+                  backgroundSize: '16px 16px',
+                  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
                 }}
-                className="max-w-full max-h-[380px] object-contain rounded-[4px]"
-              />
+              >
+                <img
+                  src={parsed.dataUrl}
+                  alt="Base64 预览"
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    setImgLoadError(false);
+                    setDimensions({ w: img.naturalWidth, h: img.naturalHeight });
+                  }}
+                  onError={() => {
+                    setImgLoadError(true);
+                    setDimensions(null);
+                  }}
+                  className="max-w-full max-h-[380px] object-contain rounded-[4px]"
+                />
+              </div>
+              <div
+                className="flex items-center gap-3 text-[12px] font-mono-code flex-wrap justify-center"
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
+                <span>{parsed.mime}</span>
+                {dimensions && (
+                  <span>
+                    {dimensions.w} × {dimensions.h} px
+                  </span>
+                )}
+                <span>原始约 {formatBytes(parsed.estimatedBytes)}</span>
+              </div>
             </div>
-            <div
-              className="flex items-center gap-3 text-[12px] font-mono-code flex-wrap justify-center"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              <span>{parsed.mime}</span>
-              {dimensions && (
-                <span>
-                  {dimensions.w} × {dimensions.h} px
-                </span>
-              )}
-              <span>原始约 {formatBytes(parsed.estimatedBytes)}</span>
-            </div>
-          </div>
+          )
         ) : (
           <button
             type="button"
@@ -289,10 +343,12 @@ export default function ImageBase64Page() {
             onClick={() => {
               setRawBase64('');
               setDimensions(null);
+              setImgLoadError(false);
             }}
             disabled={!rawBase64}
             className="btn-ghost-action h-7 px-2 rounded-[6px] disabled:opacity-40"
             title="清空"
+            aria-label="清空图片 Base64"
           >
             <Trash2 size={13} strokeWidth={1.8} />
           </button>
@@ -315,11 +371,12 @@ export default function ImageBase64Page() {
         )}
         <textarea
           value={outputMode === 'dataurl' || !parsed.ok ? rawBase64 : formattedOutput}
+          readOnly={outputMode !== 'dataurl' && parsed.ok}
           onChange={(e) => {
-            setOutputMode('dataurl');
+            if (outputMode !== 'dataurl' && parsed.ok) return;
             setRawBase64(e.target.value);
           }}
-          placeholder="转换后的 Base64 字符串将显示在此；您也可以直接在此粘贴 Base64 反向预览与下载图片..."
+          placeholder="转换后的 Base64 字符串将显示在此；您也可以直接在此粘贴 Base64、<img> 或 CSS 片段反向预览与下载图片..."
           spellCheck={false}
           className="flex-1 w-full p-3 rounded-[8px] border resize-none outline-none font-mono-code text-[12px] leading-relaxed break-all focus:border-[var(--color-brand)]"
           style={{

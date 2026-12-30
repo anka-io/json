@@ -133,6 +133,7 @@ export default function PasswordGeneratorPage() {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [options, setOptions] = useState<PasswordOptions>(DEFAULT_PASSWORD_OPTIONS);
+  const [lengthDraft, setLengthDraft] = useState<string>(String(DEFAULT_PASSWORD_OPTIONS.length));
   const [password, setPassword] = useState<string>(() => generatePassword(DEFAULT_PASSWORD_OPTIONS));
   const [masked, setMasked] = useState<boolean>(false);
   const [copiedMain, setCopiedMain] = useState<boolean>(false);
@@ -153,6 +154,7 @@ export default function PasswordGeneratorPage() {
 
   const regenerateWithOptions = useCallback((nextOpts: PasswordOptions) => {
     setOptions(nextOpts);
+    setLengthDraft(String(nextOpts.length));
     const nextPwd = generatePassword(nextOpts);
     setPassword(nextPwd);
     if (nextPwd) {
@@ -359,10 +361,30 @@ export default function PasswordGeneratorPage() {
                     type="number"
                     min={4}
                     max={128}
-                    value={options.length}
+                    value={lengthDraft}
                     onChange={(e) => {
-                      const v = Math.max(4, Math.min(128, Number(e.target.value) || 16));
-                      regenerateWithOptions({ ...options, length: v });
+                      const raw = e.target.value;
+                      setLengthDraft(raw);
+                      if (!raw.trim()) return;
+                      const parsed = Number(raw);
+                      if (Number.isInteger(parsed) && parsed >= 4 && parsed <= 128) {
+                        const nextOpts = { ...options, length: parsed };
+                        setOptions(nextOpts);
+                        const nextPwd = generatePassword(nextOpts);
+                        setPassword(nextPwd);
+                        if (nextPwd) {
+                          setSessionHistory((prev) =>
+                            [nextPwd, ...prev.filter((p) => p !== nextPwd)].slice(0, 10),
+                          );
+                        }
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsed = Math.floor(Number(lengthDraft));
+                      const clamped = Number.isFinite(parsed)
+                        ? Math.max(4, Math.min(128, parsed))
+                        : options.length;
+                      regenerateWithOptions({ ...options, length: clamped });
                     }}
                     aria-label="密码长度"
                     className="w-16 h-7 px-2 rounded-[6px] border font-mono-code text-[12.5px] text-center outline-none focus:border-[var(--color-brand)]"
@@ -627,6 +649,7 @@ export default function PasswordGeneratorPage() {
                     onClick={() => handleCopy(batchPasswords.join('\n'), `已复制 ${batchPasswords.length} 条密码`)}
                     className="btn-surface h-7 px-2 rounded-[6px] text-[11.5px] inline-flex items-center gap-1"
                     title="复制全部"
+                    aria-label="复制全部批量密码"
                   >
                     <Copy size={11} strokeWidth={1.8} />
                   </button>
@@ -638,6 +661,7 @@ export default function PasswordGeneratorPage() {
                     }}
                     className="btn-surface h-7 px-2 rounded-[6px] text-[11.5px] inline-flex items-center gap-1"
                     title="下载 .txt"
+                    aria-label="下载批量密码文件"
                   >
                     <Download size={11} strokeWidth={1.8} />
                   </button>

@@ -22,4 +22,11 @@ describe('Image <-> Base64 Codec Engine', () => {
     expect(parsed.mime).toBe('image/png');
     expect(parsed.dataUrl.startsWith('data:image/png;base64,')).toBe(true);
   });
+
+  it('extracts embedded Data URL from pasted HTML img or CSS snippet', () => {
+    const html = `<img src="${SAMPLE_IMAGE_DATA_URL}" alt="logo" />`;
+    const parsed = normalizeImageBase64(html);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.mime).toBe('image/svg+xml');
+  });
 });

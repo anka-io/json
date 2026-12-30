@@ -1,0 +1,17 @@
+{
+  "name": "OpenJson — 开源开发者工具平台",
+  "short_name": "OpenJson",
+  "description": "开源、无广告、纯本地隐私优先的在线 JSON 格式化与开发者工具平台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#00b96b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

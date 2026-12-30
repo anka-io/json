@@ -49,8 +49,8 @@ export function decodeBase64ToText(rawInput: string): Base64Result {
     return { ok: true, output: '', inputBytes: 0, outputBytes: 0 };
   }
 
-  let normalized = cleaned.replace(/-/g, '+').replace(/_/g, '/');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
+  const normalizedRaw = cleaned.replace(/-/g, '+').replace(/_/g, '/');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalizedRaw)) {
     return {
       ok: false,
       output: '',
@@ -60,6 +60,7 @@ export function decodeBase64ToText(rawInput: string): Base64Result {
     };
   }
 
+  let normalized = normalizedRaw.replace(/=+$/, '');
   const mod = normalized.length % 4;
   if (mod === 1) {
     return {
@@ -67,7 +68,7 @@ export function decodeBase64ToText(rawInput: string): Base64Result {
       output: '',
       inputBytes: cleaned.length,
       outputBytes: 0,
-      error: 'Base64 字符串长度无效（长度除以 4 余数不能为 1）',
+      error: 'Base64 字符串长度无效（有效字符长度除以 4 余数不能为 1）',
     };
   }
   if (mod === 2) normalized += '==';

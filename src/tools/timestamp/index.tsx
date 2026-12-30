@@ -29,7 +29,7 @@ export default function TimestampPage() {
 
   useEffect(() => {
     if (paused) return;
-    const timer = setInterval(() => setNowMs(Date.now()), 250);
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [paused]);
 
@@ -139,6 +139,7 @@ export default function TimestampPage() {
               type="button"
               onClick={() => setPaused((p) => !p)}
               title={paused ? '继续刷新' : '暂停刷新'}
+              aria-label={paused ? '继续实时刷新' : '暂停实时刷新'}
               className="btn-surface w-8 h-8 rounded-[6px] inline-flex items-center justify-center"
             >
               {paused ? <Play size={14} strokeWidth={1.8} /> : <Pause size={14} strokeWidth={1.8} />}

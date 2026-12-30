@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlignLeft,
@@ -31,6 +31,8 @@ export default function JsonDiffPage() {
 
   const [leftInput, setLeftInput] = useState<string>('');
   const [rightInput, setRightInput] = useState<string>('');
+  const deferredLeft = useDeferredValue(leftInput);
+  const deferredRight = useDeferredValue(rightInput);
   const [ignoreKeyOrder, setIgnoreKeyOrder] = useState<boolean>(true);
   const [onlyChanges, setOnlyChanges] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<DiffViewMode>('split');
@@ -56,7 +58,7 @@ export default function JsonDiffPage() {
 
   useEffect(() => {
     if (!draggingV) return;
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -67,19 +69,21 @@ export default function JsonDiffPage() {
     const onUp = () => setDraggingV(false);
     document.body.style.cursor = 'row-resize';
     document.body.style.userSelect = 'none';
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
   }, [draggingV]);
 
   const diffResult = useMemo(
-    () => diffJsonStrings(leftInput, rightInput, { ignoreKeyOrder, onlyChanges }),
-    [leftInput, rightInput, ignoreKeyOrder, onlyChanges],
+    () => diffJsonStrings(deferredLeft, deferredRight, { ignoreKeyOrder, onlyChanges }),
+    [deferredLeft, deferredRight, ignoreKeyOrder, onlyChanges],
   );
 
   const handleCopy = useCallback(
@@ -270,6 +274,7 @@ export default function JsonDiffPage() {
               onClick={() => fileRef.current?.click()}
               className={smallBtnClass}
               title="导入本地文件"
+              aria-label={`导入${label}文件`}
             >
               <Upload size={12} strokeWidth={1.8} />
             </button>
@@ -279,6 +284,7 @@ export default function JsonDiffPage() {
               disabled={!value}
               className={`${smallBtnClass} disabled:opacity-35`}
               title="清空"
+              aria-label={`清空${label}`}
             >
               <Trash2 size={12} strokeWidth={1.8} />
             </button>
@@ -722,15 +728,31 @@ export default function JsonDiffPage() {
       {/* Horizontal Pill Drag Handle (12px) */}
       <div
         role="separator"
+        tabIndex={0}
         aria-orientation="horizontal"
-        aria-label="拖拽调整编辑区与对比结果高度，双击重置"
+        aria-valuenow={Math.round(topRatio * 100)}
+        aria-valuemin={22}
+        aria-valuemax={68}
+        aria-label="拖拽或使用上下方向键调整编辑区与对比结果高度，双击重置"
         title="拖拽调整上下高度，双击重置"
-        onMouseDown={(e) => {
+        onPointerDown={(e) => {
           e.preventDefault();
           setDraggingV(true);
         }}
         onDoubleClick={() => setTopRatio(0.4)}
-        className="h-[12px] w-full shrink-0 cursor-row-resize flex items-center justify-center select-none"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setTopRatio((r) => Math.max(0.22, r - 0.04));
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setTopRatio((r) => Math.min(0.68, r + 0.04));
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            setTopRatio(0.4);
+          }
+        }}
+        className="h-[12px] w-full shrink-0 cursor-row-resize flex items-center justify-center select-none touch-none"
       >
         <div
           className="h-[4px] w-12 rounded-full transition-all duration-150"

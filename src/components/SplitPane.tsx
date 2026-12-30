@@ -36,7 +36,7 @@ export function SplitPane({
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     setDragging(true);
   }, []);
@@ -44,7 +44,7 @@ export function SplitPane({
   useEffect(() => {
     if (!dragging) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -55,18 +55,20 @@ export function SplitPane({
       onRatioChange(Math.min(maxRatio, Math.max(minRatio, nextRatio)));
     };
 
-    const handleMouseUp = () => setDragging(false);
+    const handlePointerUp = () => setDragging(false);
 
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
   }, [dragging, onRatioChange]);
 
@@ -173,12 +175,28 @@ export function SplitPane({
       {/* Subtle 12px Breathing Gap with Hover Pill Drag Handle */}
       <div
         role="separator"
+        tabIndex={0}
         aria-orientation="vertical"
-        aria-label="拖拽调整左右分栏宽度，双击重置"
+        aria-valuenow={Math.round(ratio * 100)}
+        aria-valuemin={25}
+        aria-valuemax={75}
+        aria-label="拖拽或使用方向键调整左右分栏宽度，双击重置"
         title="拖拽调整宽度，双击重置比例"
-        onMouseDown={handleMouseDown}
+        onPointerDown={handlePointerDown}
         onDoubleClick={() => onRatioChange(defaultRatio)}
-        className="group w-[12px] shrink-0 cursor-col-resize flex items-center justify-center select-none"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            onRatioChange(Math.max(0.25, ratio - 0.03));
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            onRatioChange(Math.min(0.75, ratio + 0.03));
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            onRatioChange(defaultRatio);
+          }
+        }}
+        className="group w-[12px] shrink-0 cursor-col-resize flex items-center justify-center select-none touch-none"
       >
         <div
           className="w-[4px] h-10 rounded-full transition-all duration-150"

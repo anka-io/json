@@ -9,6 +9,8 @@ export interface ParsedUrlState {
   ok: boolean;
   error?: string;
   protocol: string;
+  username?: string;
+  password?: string;
   hostname: string;
   port: string;
   pathname: string;
@@ -54,6 +56,8 @@ export function parseUrlString(raw: string): ParsedUrlState {
     return {
       ok: true,
       protocol: url.protocol.replace(/:$/, ''),
+      username: url.username,
+      password: url.password,
       hostname: url.hostname,
       port: url.port,
       pathname: url.pathname,
@@ -76,6 +80,9 @@ export function parseUrlString(raw: string): ParsedUrlState {
 
 export function buildUrlFromParts(parts: Omit<ParsedUrlState, 'ok' | 'error'>): string {
   const proto = parts.protocol || 'https';
+  const authPart = parts.username
+    ? `${parts.username}${parts.password ? `:${parts.password}` : ''}@`
+    : '';
   const host = parts.hostname || 'example.com';
   const portPart = parts.port ? `:${parts.port}` : '';
   const pathPart = parts.pathname.startsWith('/') ? parts.pathname : `/${parts.pathname}`;
@@ -88,7 +95,7 @@ export function buildUrlFromParts(parts: Omit<ParsedUrlState, 'ok' | 'error'>): 
   }
   const qs = search.toString();
   const hashPart = parts.hash ? `#${parts.hash}` : '';
-  return `${proto}://${host}${portPart}${pathPart}${qs ? `?${qs}` : ''}${hashPart}`;
+  return `${proto}://${authPart}${host}${portPart}${pathPart}${qs ? `?${qs}` : ''}${hashPart}`;
 }
 
 export function safeDecodeUriComponent(val: string): string {

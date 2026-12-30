@@ -36,9 +36,80 @@ export function formatSqlQuery(input: string, options: SqlFormatOptions): SqlFor
 }
 
 export function minifySqlQuery(input: string): string {
-  return input
-    .replace(/--[^\n]*/g, ' ')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let out = '';
+  let i = 0;
+  const len = input.length;
+  let pendingSpace = false;
+
+  while (i < len) {
+    const ch = input[i];
+    const next = input[i + 1];
+
+    // String literals or quoted identifiers: preserve verbatim
+    if (ch === "'" || ch === '"' || ch === '`') {
+      if (pendingSpace && out.length > 0) {
+        out += ' ';
+        pendingSpace = false;
+      }
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < len) {
+        const cur = input[i];
+        out += cur;
+        if (cur === '\\' && quote !== '`' && i + 1 < len) {
+          out += input[i + 1];
+          i += 2;
+          continue;
+        }
+        if (cur === quote) {
+          if (input[i + 1] === quote) {
+            // SQL doubled-quote escape (e.g. '')
+            out += quote;
+            i += 2;
+            continue;
+          }
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+
+    // Single-line comment -- ...
+    if (ch === '-' && next === '-') {
+      i += 2;
+      while (i < len && input[i] !== '\n') i++;
+      pendingSpace = true;
+      continue;
+    }
+
+    // Block comment /* ... */
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < len && !(input[i] === '*' && input[i + 1] === '/')) i++;
+      if (i < len) i += 2;
+      pendingSpace = true;
+      continue;
+    }
+
+    // Collapse unquoted whitespace to single space
+    if (/\s/.test(ch)) {
+      pendingSpace = true;
+      i++;
+      continue;
+    }
+
+    if (pendingSpace && out.length > 0) {
+      if (ch !== ';' && ch !== ',' && ch !== ')') {
+        out += ' ';
+      }
+      pendingSpace = false;
+    }
+    out += ch;
+    i++;
+  }
+
+  return out.trim();
 }

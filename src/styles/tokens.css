@@ -5,6 +5,8 @@
  * ========================================================================== */
 
 :root {
+  color-scheme: light;
+
   /* Brand */
   --color-brand: #00b96b;
   --color-brand-hover: #00a35e;
@@ -130,6 +132,8 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --color-brand: #10b981;
   --color-brand-hover: #34d399;
   --color-brand-active: #059669;

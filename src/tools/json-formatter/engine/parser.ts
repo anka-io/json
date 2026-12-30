@@ -29,11 +29,13 @@ export type JsonParseResult =
 export type PathSegment = string | number;
 
 class JsonParser {
+  private static readonly MAX_DEPTH = 512;
   private readonly src: string;
   private readonly len: number;
   private pos = 0;
   private line = 1;
   private col = 1;
+  private depth = 0;
   public nodeCount = 0;
 
   constructor(src: string) {
@@ -120,11 +122,15 @@ class JsonParser {
   }
 
   private parseObject(): JsonAstNode {
+    if (++this.depth > JsonParser.MAX_DEPTH) {
+      this.fail(`JSON 嵌套层级超过 ${JsonParser.MAX_DEPTH} 层上限`);
+    }
     this.advance(); // '{'
     const entries: JsonObjectEntry[] = [];
     this.skipWhitespace();
     if (this.peek() === '}') {
       this.advance();
+      this.depth--;
       return { type: 'object', entries };
     }
 
@@ -152,6 +158,7 @@ class JsonParser {
         }
       } else if (sep === '}') {
         this.advance();
+        this.depth--;
         return { type: 'object', entries };
       } else {
         this.fail(`期望逗号 "," 或右花括号 "}"，实际遇到 "${sep || 'EOF'}"`);
@@ -160,11 +167,15 @@ class JsonParser {
   }
 
   private parseArray(): JsonAstNode {
+    if (++this.depth > JsonParser.MAX_DEPTH) {
+      this.fail(`JSON 嵌套层级超过 ${JsonParser.MAX_DEPTH} 层上限`);
+    }
     this.advance(); // '['
     const items: JsonAstNode[] = [];
     this.skipWhitespace();
     if (this.peek() === ']') {
       this.advance();
+      this.depth--;
       return { type: 'array', items };
     }
 
@@ -180,6 +191,7 @@ class JsonParser {
         }
       } else if (sep === ']') {
         this.advance();
+        this.depth--;
         return { type: 'array', items };
       } else {
         this.fail(`期望逗号 "," 或右中括号 "]"，实际遇到 "${sep || 'EOF'}"`);
@@ -298,7 +310,27 @@ export function parseJsonAst(input: string): JsonParseResult {
     const ast = parser.parse();
     return { ok: true, ast, nodeCount: parser.nodeCount };
   } catch (err) {
-    return { ok: false, error: err as JsonParseError };
+    if (
+      err &&
+      typeof err === 'object' &&
+      'line' in err &&
+      typeof (err as JsonParseError).line === 'number' &&
+      'column' in err &&
+      typeof (err as JsonParseError).column === 'number'
+    ) {
+      return { ok: false, error: err as JsonParseError };
+    }
+    const firstLine = input.split(/\r?\n/)[0] ?? '';
+    return {
+      ok: false,
+      error: {
+        message: err instanceof Error ? err.message : 'JSON 解析失败',
+        line: 1,
+        column: 1,
+        offset: 0,
+        snippet: firstLine.slice(0, 120),
+      },
+    };
   }
 }
 
@@ -413,16 +445,21 @@ export function updateNodeAtPath(
   root: JsonAstNode,
   path: PathSegment[],
   nextNode: JsonAstNode,
+  leafEntryIndex?: number,
 ): JsonAstNode {
   if (path.length === 0) return nextNode;
   const [head, ...rest] = path;
 
   if (root.type === 'object' && typeof head === 'string') {
+    const useIndex = rest.length === 0 && leafEntryIndex !== undefined;
     return {
       type: 'object',
-      entries: root.entries.map((entry) =>
-        entry.key === head ? { ...entry, value: updateNodeAtPath(entry.value, rest, nextNode) } : entry,
-      ),
+      entries: root.entries.map((entry, idx) => {
+        const matched = useIndex ? idx === leafEntryIndex : entry.key === head;
+        return matched
+          ? { ...entry, value: updateNodeAtPath(entry.value, rest, nextNode, leafEntryIndex) }
+          : entry;
+      }),
     };
   }
 
@@ -430,7 +467,7 @@ export function updateNodeAtPath(
     return {
       type: 'array',
       items: root.items.map((item, idx) =>
-        idx === head ? updateNodeAtPath(item, rest, nextNode) : item,
+        idx === head ? updateNodeAtPath(item, rest, nextNode, leafEntryIndex) : item,
       ),
     };
   }
@@ -478,7 +515,11 @@ export function renameKeyAtPath(
   return root;
 }
 
-export function deleteNodeAtPath(root: JsonAstNode, path: PathSegment[]): JsonAstNode {
+export function deleteNodeAtPath(
+  root: JsonAstNode,
+  path: PathSegment[],
+  leafEntryIndex?: number,
+): JsonAstNode {
   if (path.length === 0) return root;
   const [head, ...rest] = path;
 
@@ -486,7 +527,9 @@ export function deleteNodeAtPath(root: JsonAstNode, path: PathSegment[]): JsonAs
     if (root.type === 'object' && typeof head === 'string') {
       return {
         type: 'object',
-        entries: root.entries.filter((entry) => entry.key !== head),
+        entries: root.entries.filter((entry, idx) =>
+          leafEntryIndex !== undefined ? idx !== leafEntryIndex : entry.key !== head,
+        ),
       };
     }
     if (root.type === 'array' && typeof head === 'number') {
@@ -502,7 +545,7 @@ export function deleteNodeAtPath(root: JsonAstNode, path: PathSegment[]): JsonAs
     return {
       type: 'object',
       entries: root.entries.map((entry) =>
-        entry.key === head ? { ...entry, value: deleteNodeAtPath(entry.value, rest) } : entry,
+        entry.key === head ? { ...entry, value: deleteNodeAtPath(entry.value, rest, leafEntryIndex) } : entry,
       ),
     };
   }
@@ -511,7 +554,7 @@ export function deleteNodeAtPath(root: JsonAstNode, path: PathSegment[]): JsonAs
     return {
       type: 'array',
       items: root.items.map((item, idx) =>
-        idx === head ? deleteNodeAtPath(item, rest) : item,
+        idx === head ? deleteNodeAtPath(item, rest, leafEntryIndex) : item,
       ),
     };
   }

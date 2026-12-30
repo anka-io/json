@@ -16,6 +16,8 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/svg+xml': 'svg',
   'image/x-icon': 'ico',
   'image/bmp': 'bmp',
+  'image/avif': 'avif',
+  'image/tiff': 'tiff',
 };
 
 function detectMimeFromRawBase64(b64: string): string {
@@ -29,9 +31,15 @@ function detectMimeFromRawBase64(b64: string): string {
 }
 
 export function normalizeImageBase64(raw: string): NormalizedImageData {
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed) {
     return { ok: false, dataUrl: '', pureBase64: '', mime: '', ext: 'png', estimatedBytes: 0 };
+  }
+
+  // Extract data URL if pasted inside <img src="..."> or CSS url("...")
+  const embeddedDataUrl = trimmed.match(/data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)/);
+  if (embeddedDataUrl) {
+    trimmed = `data:${embeddedDataUrl[1]};base64,${embeddedDataUrl[2]}`;
   }
 
   const dataUrlMatch = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);

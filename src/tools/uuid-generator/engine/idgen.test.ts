@@ -46,4 +46,14 @@ describe('UUID / ULID / NanoID Generator Engine', () => {
     expect(batch[0]).toMatch(/^[0-9A-F]{32}$/);
     expect(generateNanoId(16)).toHaveLength(16);
   });
+
+  it('generates monotonically sorted UUID v7 and ULID batches and rejects overflow ULIDs', () => {
+    const v7s = generateBatchIds({ format: 'uuid-v7', count: 10 });
+    const ulids = generateBatchIds({ format: 'ulid', count: 10 });
+    for (let i = 1; i < 10; i++) {
+      expect(v7s[i] > v7s[i - 1]).toBe(true);
+      expect(ulids[i] > ulids[i - 1]).toBe(true);
+    }
+    expect(inspectId('ZZZZZZZZZZZZZZZZZZZZZZZZZZ').ok).toBe(false);
+  });
 });

@@ -21,20 +21,29 @@ const COMMON_ZONES = [
   { label: '纽约时间 (EST/EDT)', tz: 'America/New_York' },
 ];
 
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(timeZone?: string): Intl.DateTimeFormat {
+  const key = timeZone ?? '__local__';
+  let fmt = formatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('zh-CN', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    formatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
 export function formatDateInZone(ms: number, timeZone?: string): string {
-  const d = new Date(ms);
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-    .format(d)
-    .replace(/\//g, '-');
+  return getFormatter(timeZone).format(new Date(ms)).replace(/\//g, '-');
 }
 
 export function formatRelativeMs(targetMs: number, nowMs = Date.now()): string {
@@ -87,10 +96,13 @@ export function parseTimestampOrDate(
       }
     }
   } else {
-    // Allow "YYYY-MM-DD HH:mm:ss" cleanly across browsers
-    const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(trimmed)
-      ? trimmed.replace(/\s+/, 'T')
-      : trimmed;
+    // Normalize date-only "YYYY-MM-DD" and "YYYY-MM-DD HH:mm:ss" consistently as local time
+    let normalized = trimmed;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      normalized = `${trimmed}T00:00:00`;
+    } else if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(trimmed)) {
+      normalized = trimmed.replace(/\s+/, 'T');
+    }
     const parsed = Date.parse(normalized);
     if (Number.isNaN(parsed)) {
       return {

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @import "./tokens.css";
 
 @layer base {
@@ -194,4 +195,89 @@
 
 .cm-error-line {
   background-color: var(--color-error-bg) !important;
+}
+
+/* CodeMirror 6 Search Panel — Unified Light & Dark Theme */
+.cm-panels {
+  background-color: var(--color-bg-subtle) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-border-subtle) !important;
+}
+
+.cm-panels-bottom {
+  border-top: 1px solid var(--color-border-subtle) !important;
+}
+
+.cm-panels-top {
+  border-bottom: 1px solid var(--color-border-subtle) !important;
+}
+
+.cm-panel.cm-search {
+  padding: 6px 10px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.cm-panel.cm-search input.cm-textfield {
+  background-color: var(--color-bg-surface) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 2px 6px !important;
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  outline: none;
+}
+
+.cm-panel.cm-search input.cm-textfield:focus {
+  border-color: var(--color-brand) !important;
+}
+
+.cm-panel.cm-search button.cm-button {
+  background-image: none !important;
+  background-color: var(--color-bg-surface) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+
+.cm-panel.cm-search button.cm-button:hover {
+  background-color: var(--color-bg-hover) !important;
+  border-color: var(--color-border-strong) !important;
+}
+
+.cm-panel.cm-search label {
+  color: var(--color-text-secondary) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px !important;
+}
+
+.cm-panel.cm-search input[type="checkbox"] {
+  accent-color: var(--color-brand);
+}
+
+.cm-panel.cm-search button[name="close"] {
+  color: var(--color-text-muted) !important;
+  background: transparent !important;
+  border-radius: var(--radius-sm);
+}
+
+.cm-panel.cm-search button[name="close"]:hover {
+  background-color: var(--color-bg-hover) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.cm-searchMatch {
+  background-color: var(--json-match-bg) !important;
+  color: var(--json-match-text) !important;
+  border-radius: 2px;
 }

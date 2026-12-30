@@ -80,4 +80,15 @@ describe('JSON Semantic & Line Diff Engine', () => {
     expect(res.leftError?.line).toBe(1);
     expect(res.rightError).toBeUndefined();
   });
+
+  it('reports key-order changes when ignoreKeyOrder is false', () => {
+    const a = '{"b": 2, "a": 1}';
+    const b = '{"a": 1, "b": 2}';
+    const res = diffJsonStrings(a, b, { ignoreKeyOrder: false });
+    expect(res.status).toBe('ready');
+    expect(res.summary.isEqual).toBe(false);
+    expect(res.summary.modified).toBe(1);
+    expect(res.changes[0].leftValue).toContain('b, a');
+    expect(res.changes[0].rightValue).toContain('a, b');
+  });
 });

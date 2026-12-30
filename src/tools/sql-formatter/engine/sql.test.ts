@@ -14,8 +14,10 @@ describe('SQL Formatter Engine', () => {
     expect(res.output).toContain('ORDER BY');
   });
 
-  it('minifies multi-line SQL cleanly', () => {
-    const mini = minifySqlQuery('SELECT *\n-- comment\nFROM users\nWHERE id = 1;');
-    expect(mini).toBe('SELECT * FROM users WHERE id = 1;');
+  it('minifies multi-line SQL cleanly without corrupting string literals', () => {
+    const mini = minifySqlQuery(
+      "SELECT *\n-- comment\nFROM logs\nWHERE msg = 'error -- retry' AND note = 'a   b' /* inline */;",
+    );
+    expect(mini).toBe("SELECT * FROM logs WHERE msg = 'error -- retry' AND note = 'a   b';");
   });
 });

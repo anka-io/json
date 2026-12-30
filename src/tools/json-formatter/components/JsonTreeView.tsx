@@ -13,9 +13,9 @@ interface JsonTreeViewProps {
   preserveEscapes: boolean;
   searchQuery?: string;
   collapseSignal: { mode: 'expand' | 'collapse' | 'default'; version: number };
-  onEditValue: (path: PathSegment[], rawInput: string) => void;
+  onEditValue: (path: PathSegment[], rawInput: string, entryIndex?: number) => void;
   onRenameKey: (parentPath: PathSegment[], entryIndex: number, newKey: string) => void;
-  onDeleteNode: (path: PathSegment[]) => void;
+  onDeleteNode: (path: PathSegment[], entryIndex?: number) => void;
   onCopyText: (text: string, label: string) => void;
   onHoverPath?: (jsonPath: string) => void;
 }
@@ -132,9 +132,9 @@ interface TreeNodeProps {
   preserveEscapes: boolean;
   searchQuery: string;
   collapseSignal: { mode: 'expand' | 'collapse' | 'default'; version: number };
-  onEditValue: (path: PathSegment[], rawInput: string) => void;
+  onEditValue: (path: PathSegment[], rawInput: string, entryIndex?: number) => void;
   onRenameKey: (parentPath: PathSegment[], entryIndex: number, newKey: string) => void;
-  onDeleteNode: (path: PathSegment[]) => void;
+  onDeleteNode: (path: PathSegment[], entryIndex?: number) => void;
   onCopyText: (text: string, label: string) => void;
   onHoverPath?: (jsonPath: string) => void;
 }
@@ -235,7 +235,7 @@ function TreeNode({
   };
 
   const renderQuickActions = () => (
-    <span className="hidden group-hover/row:inline-flex items-center gap-0.5 ml-2 align-middle shrink-0">
+    <span className="hidden group-hover/row:inline-flex group-focus-within/row:inline-flex [@media(hover:none)]:inline-flex items-center gap-0.5 ml-2 align-middle shrink-0">
       <button
         type="button"
         title="复制当前节点 JSON"
@@ -269,7 +269,7 @@ function TreeNode({
           aria-label="删除此节点"
           onClick={(e) => {
             e.stopPropagation();
-            onDeleteNode(path);
+            onDeleteNode(path, entryIndex);
           }}
           className="w-5 h-5 inline-flex items-center justify-center rounded-[4px] hover:bg-[var(--color-error-bg)] hover:text-[var(--color-error)]"
           style={{ color: 'var(--color-text-muted)' }}
@@ -321,7 +321,7 @@ function TreeNode({
               onCommit={(next) => {
                 setEditingValue(false);
                 if (next !== initialEdit) {
-                  onEditValue(path, next);
+                  onEditValue(path, next, entryIndex);
                 }
               }}
             />

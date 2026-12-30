@@ -124,11 +124,11 @@ export default function UrlParserPage() {
               </div>
               <div className="divide-y" style={{ borderColor: 'var(--color-border-subtle)' }}>
                 {[
-                  { label: '协议 (Protocol)', value: parsed.protocol },
-                  { label: '主机 (Host)', value: parsed.hostname },
-                  { label: '端口 (Port)', value: parsed.port || '默认' },
-                  { label: '路径 (Path)', value: parsed.pathname },
-                  { label: '锚点 (Hash)', value: parsed.hash || '无' },
+                  { label: '协议 (Protocol)', value: parsed.protocol, emptyText: '' },
+                  { label: '主机 (Host)', value: parsed.hostname, emptyText: '' },
+                  { label: '端口 (Port)', value: parsed.port, emptyText: '默认' },
+                  { label: '路径 (Path)', value: parsed.pathname, emptyText: '' },
+                  { label: '锚点 (Hash)', value: parsed.hash, emptyText: '无' },
                 ].map((item) => (
                   <div
                     key={item.label}
@@ -139,16 +139,27 @@ export default function UrlParserPage() {
                       {item.label}
                     </span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <code className="font-mono-code truncate" style={{ color: 'var(--color-text-primary)' }}>
-                        {item.value}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item.value, `已复制 ${item.label}`)}
-                        className="btn-ghost-action w-6 h-6 rounded-[5px] inline-flex items-center justify-center shrink-0"
+                      <code
+                        className="font-mono-code truncate"
+                        style={{
+                          color: item.value
+                            ? 'var(--color-text-primary)'
+                            : 'var(--color-text-muted)',
+                        }}
                       >
-                        <Copy size={11} strokeWidth={1.8} />
-                      </button>
+                        {item.value || item.emptyText}
+                      </code>
+                      {item.value && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item.value, `已复制 ${item.label}`)}
+                          aria-label={`复制 ${item.label}`}
+                          title={`复制 ${item.label}`}
+                          className="btn-ghost-action w-6 h-6 rounded-[5px] inline-flex items-center justify-center shrink-0"
+                        >
+                          <Copy size={11} strokeWidth={1.8} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -179,9 +190,18 @@ export default function UrlParserPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const jsonObj = Object.fromEntries(
-                        activeParams.filter((p) => p.enabled && p.key).map((p) => [p.key, p.value]),
-                      );
+                      const jsonObj: Record<string, string | string[]> = {};
+                      for (const p of activeParams) {
+                        if (!p.enabled || !p.key) continue;
+                        const existing = jsonObj[p.key];
+                        if (existing === undefined) {
+                          jsonObj[p.key] = p.value;
+                        } else if (Array.isArray(existing)) {
+                          existing.push(p.value);
+                        } else {
+                          jsonObj[p.key] = [existing, p.value];
+                        }
+                      }
                       handleCopy(JSON.stringify(jsonObj, null, 2), '已复制参数 JSON');
                     }}
                     className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium whitespace-nowrap shrink-0"

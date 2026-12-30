@@ -14,18 +14,30 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'codemirror': [
-            '@codemirror/view',
-            '@codemirror/state',
-            '@codemirror/commands',
-            '@codemirror/language',
-            '@codemirror/lang-json',
-            '@codemirror/search',
-            '@codemirror/lint',
-            '@lezer/highlight',
-          ],
+        manualChunks(rawId) {
+          const id = rawId.replace(/\\/g, '/');
+          if (!id.includes('/node_modules/')) return;
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/') ||
+            id.includes('/node_modules/react-router/') ||
+            id.includes('/node_modules/react-router-dom/')
+          ) {
+            return 'react-vendor';
+          }
+          if (
+            id.includes('/node_modules/@codemirror/') ||
+            id.includes('/node_modules/@lezer/') ||
+            id.includes('/node_modules/style-mod/') ||
+            id.includes('/node_modules/w3c-keyname/') ||
+            id.includes('/node_modules/crelt/')
+          ) {
+            return 'codemirror';
+          }
+          if (id.includes('/node_modules/lucide-react/')) {
+            return 'lucide-icons';
+          }
         },
       },
     },

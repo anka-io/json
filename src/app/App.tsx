@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MainLayout } from '@/app/layouts/MainLayout';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { TOOLS_REGISTRY } from '@/core/registry';
 
 const ToolsDirectoryPage = lazy(() => import('@/app/pages/ToolsDirectoryPage'));
@@ -20,16 +21,18 @@ export function App() {
   return (
     <BrowserRouter>
       <MainLayout>
-        <Suspense fallback={<LoadingFallback />}>
-          <Routes>
-            {TOOLS_REGISTRY.filter((t) => t.status === 'ready' && t.component).map((tool) => {
-              const Component = tool.component!;
-              return <Route key={tool.id} path={tool.path} element={<Component />} />;
-            })}
-            <Route path="/directory" element={<ToolsDirectoryPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<LoadingFallback />}>
+            <Routes>
+              {TOOLS_REGISTRY.filter((t) => t.status === 'ready' && t.component).map((tool) => {
+                const Component = tool.component!;
+                return <Route key={tool.id} path={tool.path} element={<Component />} />;
+              })}
+              <Route path="/directory" element={<ToolsDirectoryPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </MainLayout>
     </BrowserRouter>
   );

@@ -13,10 +13,10 @@ describe('URL Parser & Builder Engine', () => {
     expect(parsed.params.find((p) => p.key === 'q')?.value).toBe('张三');
   });
 
-  it('rebuilds URL skipping disabled query params', () => {
-    const parsed = parseUrlString('https://example.com/api?a=1&b=2');
+  it('rebuilds URL skipping disabled query params and preserving auth credentials', () => {
+    const parsed = parseUrlString('https://alice:secret@example.com/api?a=1&b=2');
     parsed.params[1].enabled = false;
     const rebuilt = buildUrlFromParts(parsed);
-    expect(rebuilt).toBe('https://example.com/api?a=1');
+    expect(rebuilt).toBe('https://alice:secret@example.com/api?a=1');
   });
 });

@@ -28,4 +28,10 @@ describe('Base64 UTF-8 & URL-Safe Codec', () => {
     expect(res.ok).toBe(false);
     expect(res.error).toContain('非法');
   });
+
+  it('normalizes extra trailing padding without failing atob', () => {
+    const res = decodeBase64ToText('YWJj==');
+    expect(res.ok).toBe(true);
+    expect(res.output).toBe('abc');
+  });
 });

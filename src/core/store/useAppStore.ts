@@ -17,10 +17,17 @@ export interface ToastMessage {
   text: string;
 }
 
+export interface PendingRestore {
+  toolId: string;
+  content: string;
+  ts: number;
+}
+
 interface AppState {
   theme: ThemeMode;
   favorites: string[];
   history: HistoryItem[];
+  pendingRestore: PendingRestore | null;
   commandPaletteOpen: boolean;
   historyDrawerOpen: boolean;
   splitRatio: number;
@@ -34,6 +41,8 @@ interface AppState {
   addHistory: (toolId: string, content: string) => void;
   removeHistory: (id: string) => void;
   clearHistory: () => void;
+  requestRestore: (toolId: string, content: string) => void;
+  clearPendingRestore: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setHistoryDrawerOpen: (open: boolean) => void;
   setSplitRatio: (ratio: number) => void;
@@ -52,12 +61,17 @@ const STORAGE_KEYS = {
   WIDE_MODE: 'openjson:wide-mode',
 };
 
+const MAX_HISTORY_ITEM_BYTES = 200 * 1024;
+
 function loadInitialTheme(): ThemeMode {
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.THEME);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // ignore storage access error
+  }
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
   }
   return 'light';
 }
@@ -85,6 +99,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   theme: initialTheme,
   favorites: loadJsonStorage<string[]>(STORAGE_KEYS.FAVORITES, []),
   history: loadJsonStorage<HistoryItem[]>(STORAGE_KEYS.HISTORY, []),
+  pendingRestore: null,
   commandPaletteOpen: false,
   historyDrawerOpen: false,
   splitRatio: loadJsonStorage<number>(STORAGE_KEYS.SPLIT_RATIO, 0.45),
@@ -122,12 +137,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   addHistory: (toolId, content) => {
     const trimmed = content.trim();
     if (!trimmed) return;
+    const sizeBytes = new Blob([trimmed]).size;
+    if (sizeBytes > MAX_HISTORY_ITEM_BYTES) return;
     const current = get().history;
     // Deduplicate consecutive identical content
     if (current[0]?.content === trimmed) return;
 
     const preview = trimmed.replace(/\s+/g, ' ').slice(0, 120);
-    const sizeBytes = new Blob([trimmed]).size;
     const item: HistoryItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       toolId,
@@ -163,6 +179,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ history: [] });
   },
+
+  requestRestore: (toolId, content) =>
+    set({ pendingRestore: { toolId, content, ts: Date.now() } }),
+
+  clearPendingRestore: () => set({ pendingRestore: null }),
 
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setHistoryDrawerOpen: (open) => set({ historyDrawerOpen: open }),

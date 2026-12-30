@@ -34,6 +34,8 @@
 #### 浅色主题（Light — 默认）
 ```css
 :root {
+  color-scheme: light;
+
   /* Brand */
   --color-brand: #00b96b;
   --color-brand-hover: #00a35e;
@@ -42,23 +44,24 @@
   --color-brand-border: #a7f3d0;
 
   /* Surfaces (Carbon / Fluent 分层逻辑) */
-  --color-bg-canvas: #f5f7f9;       /* 最底层画布 / 分割缝 */
-  --color-bg-surface: #ffffff;      /* 主编辑区 / 树形视图卡片 */
-  --color-bg-subtle: #f8fafc;       /* 二级导航栏 / 工具栏背景 */
+  --color-bg-canvas: #f3f5f8;       /* 柔和画布底色 */
+  --color-bg-surface: #ffffff;      /* 主编辑区 / 树形视图卡片 / 顶栏 */
+  --color-bg-subtle: #f8fafc;       /* 次级工具栏 / 卡片底栏背景 */
+  --color-bg-control: #eef2f6;      /* Segmented 控件槽位 */
   --color-bg-hover: #f1f5f9;        /* 按钮 / 菜单项悬停 */
   --color-bg-active: #e2e8f0;       /* 按下态 / 选中态 */
   --color-bg-elevated: #ffffff;     /* 下拉菜单 / 弹窗浮层 */
 
   /* Borders */
-  --color-border-subtle: #e5e7eb;   /* 常规分割线 */
-  --color-border-default: #d1d5db;  /* 输入框 / 按钮边框 */
-  --color-border-strong: #9ca3af;   /* 强调边框 / 拖拽手柄 */
+  --color-border-subtle: #e5e9f0;   /* 常规分割线 */
+  --color-border-default: #d5dce6;  /* 输入框 / 按钮边框 */
+  --color-border-strong: #94a3b8;   /* 强调边框 / 拖拽手柄 */
 
   /* Typography */
-  --color-text-primary: #111827;    /* 正文 / 主标题 */
-  --color-text-secondary: #4b5563;  /* 次级导航 / 图标默认色 */
-  --color-text-muted: #6b7280;      /* 辅助说明 / 节点计数 / Placeholder */
-  --color-text-disabled: #9ca3af;
+  --color-text-primary: #0f172a;    /* 正文 / 主标题 */
+  --color-text-secondary: #475569;  /* 次级导航 / 图标默认色 */
+  --color-text-muted: #64748b;      /* 辅助说明 / 节点计数 / Placeholder */
+  --color-text-disabled: #94a3b8;
   --color-text-inverse: #ffffff;
 
   /* Semantic Status */
@@ -73,41 +76,58 @@
   --color-info-bg: #eff6ff;
 
   /* JSON Syntax Highlighting (WCAG AA 对比度) */
-  --json-key: #881391;              /* 对象键名：深紫红 */
-  --json-string: #047857;           /* 字符串：深绿 */
-  --json-number: #1d4ed8;           /* 数字：深蓝 */
-  --json-boolean: #b45309;          /* 布尔：琥珀 */
-  --json-null: #6b7280;             /* Null：中性灰 */
-  --json-punctuation: #64748b;      /* 括号/冒号/逗号 */
+  --json-key: #1e293b;              /* 对象键名：深石板色 */
+  --json-string: #059669;           /* 字符串：翡翠绿 */
+  --json-number: #2563eb;           /* 数字：深蓝 */
+  --json-boolean: #d97706;          /* 布尔：琥珀 */
+  --json-null: #94a3b8;             /* Null：中性灰 */
+  --json-punctuation: #94a3b8;      /* 括号/冒号/逗号 */
   --json-line-hover: #f8fafc;       /* 树节点行悬停 */
+  --json-match-bg: #fef08a;
+  --json-match-text: #0f172a;
+
+  /* Diff Tokens */
+  --diff-add-bg: #ecfdf5;
+  --diff-add-gutter: #d1fae5;
+  --diff-add-text: #047857;
+  --diff-del-bg: #fef2f2;
+  --diff-del-gutter: #fee2e2;
+  --diff-del-text: #b91c1c;
+  --diff-mod-bg: #fffbeb;
+  --diff-mod-gutter: #fef3c7;
+  --diff-mod-text: #b45309;
+  --diff-empty-bg: #f8fafc;
 }
 ```
 
 #### 深色主题（Dark）
 ```css
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --color-brand: #10b981;
   --color-brand-hover: #34d399;
   --color-brand-active: #059669;
   --color-brand-subtle: rgba(16, 185, 129, 0.14);
   --color-brand-border: rgba(16, 185, 129, 0.35);
 
-  --color-bg-canvas: #0f1115;
-  --color-bg-surface: #161920;
-  --color-bg-subtle: #1c2029;
-  --color-bg-hover: #242936;
-  --color-bg-active: #2e3444;
-  --color-bg-elevated: #1e232d;
+  --color-bg-canvas: #0b0e14;
+  --color-bg-surface: #131720;
+  --color-bg-subtle: #181d28;
+  --color-bg-control: #1e2433;
+  --color-bg-hover: #212838;
+  --color-bg-active: #2a3245;
+  --color-bg-elevated: #191f2b;
 
-  --color-border-subtle: #262b36;
-  --color-border-default: #343b4a;
-  --color-border-strong: #4b5563;
+  --color-border-subtle: #232a38;
+  --color-border-default: #2c3547;
+  --color-border-strong: #475569;
 
-  --color-text-primary: #f3f4f6;
-  --color-text-secondary: #9ca3af;
-  --color-text-muted: #6b7280;
-  --color-text-disabled: #4b5563;
-  --color-text-inverse: #0f1115;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-disabled: #475569;
+  --color-text-inverse: #06281c;
 
   --color-success: #34d399;
   --color-success-bg: rgba(16, 185, 129, 0.14);
@@ -119,13 +139,15 @@
   --color-info: #60a5fa;
   --color-info-bg: rgba(59, 130, 246, 0.14);
 
-  --json-key: #e879f9;
-  --json-string: #34d399;
-  --json-number: #60a5fa;
+  --json-key: #7dd3fc;
+  --json-string: #6ee7b7;
+  --json-number: #c4b5fd;
   --json-boolean: #fbbf24;
-  --json-null: #9ca3af;
+  --json-null: #64748b;
   --json-punctuation: #64748b;
-  --json-line-hover: rgba(255, 255, 255, 0.04);
+  --json-line-hover: rgba(255, 255, 255, 0.035);
+  --json-match-bg: rgba(250, 204, 21, 0.28);
+  --json-match-text: #fef08a;
 }
 ```
 
@@ -166,9 +188,9 @@
 ```css
 :root {
   /* Radius (Fluent 2 克制圆角) */
-  --radius-sm: 4px;    /* 工具栏图标按钮、Inline 编辑器、Tag */
-  --radius-md: 6px;    /* 标准按钮、输入框、下拉菜单项 */
-  --radius-lg: 8px;    /* 下拉面板、卡片、错误提示框 */
+  --radius-sm: 5px;    /* 工具栏图标按钮、Inline 编辑器、Tag */
+  --radius-md: 7px;    /* 标准按钮、输入框、下拉菜单项 */
+  --radius-lg: 10px;   /* 工作台卡片、下拉面板、错误提示框 */
   --radius-xl: 12px;   /* 模态框、Command Palette */
   --radius-full: 9999px;
 

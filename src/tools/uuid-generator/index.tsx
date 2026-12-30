@@ -159,6 +159,10 @@ export default function UuidGeneratorPage() {
                     }}
                   />
                 </div>
+              ) : format === 'ulid' ? (
+                <div className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
+                  ULID 采用 Crockford Base32 规范（固定 26 位大写，按生成时间严格单调递增）
+                </div>
               ) : (
                 <div className="flex items-center gap-4 text-[12.5px]">
                   <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -170,17 +174,15 @@ export default function UuidGeneratorPage() {
                     />
                     <span style={{ color: 'var(--color-text-secondary)' }}>大写字母</span>
                   </label>
-                  {(format === 'uuid-v4' || format === 'uuid-v7') && (
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={noHyphens}
-                        onChange={(e) => setNoHyphens(e.target.checked)}
-                        className="accent-[var(--color-brand)]"
-                      />
-                      <span style={{ color: 'var(--color-text-secondary)' }}>去除连字符 (-)</span>
-                    </label>
-                  )}
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={noHyphens}
+                      onChange={(e) => setNoHyphens(e.target.checked)}
+                      className="accent-[var(--color-brand)]"
+                    />
+                    <span style={{ color: 'var(--color-text-secondary)' }}>去除连字符 (-)</span>
+                  </label>
                 </div>
               )}
             </div>
@@ -284,6 +286,7 @@ export default function UuidGeneratorPage() {
                   pushToast('success', '已下载 ID 列表');
                 }}
                 title="下载 .txt"
+                aria-label="下载 ID 列表"
                 className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center"
               >
                 <Download size={13} strokeWidth={1.8} />

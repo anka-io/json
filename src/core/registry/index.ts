@@ -23,7 +23,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'crypto',
     label: '编码加密',
-    description: 'Base64 UTF-8 编解码与 JWT 本地安全解析验签',
+    description: 'Base64 UTF-8 编解码、JWT 本地安全解析验签与随机密码生成',
     iconName: 'Lock',
   },
   {
@@ -243,7 +243,8 @@ export function getToolById(id: string): ToolDefinition | undefined {
 }
 
 export function getToolByPath(pathname: string): ToolDefinition | undefined {
-  return TOOLS_REGISTRY.find((tool) => tool.path === pathname);
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return TOOLS_REGISTRY.find((tool) => tool.path === normalized);
 }
 
 export function searchTools(query: string): ToolDefinition[] {

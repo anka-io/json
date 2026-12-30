@@ -5,6 +5,8 @@ import {
   Clock,
   Code2,
   Copy,
+  Eye,
+  EyeOff,
   KeyRound,
   LayoutList,
   Maximize2,
@@ -37,6 +39,7 @@ export default function JwtDecoderPage() {
   const [viewMode, setViewMode] = useState<JwtViewMode>('structured');
   const [rightFullscreen, setRightFullscreen] = useState<boolean>(false);
   const [secret, setSecret] = useState<string>('');
+  const [showSecret, setShowSecret] = useState<boolean>(false);
   const [secretIsBase64, setSecretIsBase64] = useState<boolean>(false);
   const [verifyState, setVerifyState] = useState<{
     supported: boolean;
@@ -54,13 +57,19 @@ export default function JwtDecoderPage() {
     }
     if (!secret) {
       setVerifyState(
-        isHmacAlgorithm(decoded.algorithm)
-          ? { supported: true, valid: false, message: '输入密钥可在浏览器本地验证 HMAC 签名' }
-          : {
+        decoded.algorithm.toLowerCase() === 'none'
+          ? {
               supported: false,
               valid: false,
-              message: `${decoded.algorithm} 为非对称/其他算法，当前本地验签支持 HS256/384/512`,
-            },
+              message: '警告：alg 为 "none"，表示无签名 Token，请勿用于生产鉴权',
+            }
+          : isHmacAlgorithm(decoded.algorithm)
+            ? { supported: true, valid: false, message: '输入密钥可在浏览器本地验证 HMAC 签名' }
+            : {
+                supported: false,
+                valid: false,
+                message: `${decoded.algorithm} 为非对称/其他算法，当前本地验签支持 HS256/384/512`,
+              },
       );
       return;
     }
@@ -95,10 +104,14 @@ export default function JwtDecoderPage() {
   );
 
   const handleLoadSample = async () => {
-    const sample = await generateSampleJwt(SAMPLE_JWT_SECRET);
-    setTokenInput(sample);
-    setSecret(SAMPLE_JWT_SECRET);
-    setSecretIsBase64(false);
+    try {
+      const sample = await generateSampleJwt(SAMPLE_JWT_SECRET);
+      setTokenInput(sample);
+      setSecret(SAMPLE_JWT_SECRET);
+      setSecretIsBase64(false);
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : '生成示例 JWT 失败');
+    }
   };
 
   const validityBadgeStyle =
@@ -262,18 +275,32 @@ export default function JwtDecoderPage() {
             </label>
           </div>
 
-          <input
-            type="text"
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            placeholder="输入 HMAC Secret 密钥（纯浏览器 Web Crypto 运算，不上传）"
-            className="h-8 px-2.5 rounded-[6px] border outline-none font-mono-code text-[12px] transition-colors focus:border-[var(--color-brand)]"
-            style={{
-              backgroundColor: 'var(--color-bg-surface)',
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-primary)',
-            }}
-          />
+          <div className="relative flex items-center">
+            <input
+              type={showSecret ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck={false}
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              placeholder="输入 HMAC Secret 密钥（纯浏览器 Web Crypto 运算，不上传）"
+              className="w-full h-8 pl-2.5 pr-8 rounded-[6px] border outline-none font-mono-code text-[12px] transition-colors focus:border-[var(--color-brand)]"
+              style={{
+                backgroundColor: 'var(--color-bg-surface)',
+                borderColor: 'var(--color-border-subtle)',
+                color: 'var(--color-text-primary)',
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowSecret((s) => !s)}
+              aria-label={showSecret ? '隐藏密钥' : '显示密钥'}
+              title={showSecret ? '隐藏密钥' : '显示密钥'}
+              className="absolute right-1 w-6 h-6 rounded-[4px] inline-flex items-center justify-center hover:bg-[var(--color-bg-hover)]"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              {showSecret ? <EyeOff size={13} strokeWidth={1.8} /> : <Eye size={13} strokeWidth={1.8} />}
+            </button>
+          </div>
 
           {verifyState && (
             <div

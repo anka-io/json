@@ -107,7 +107,7 @@ function formatLeafPreview(node: JsonAstNode): string {
   }
 }
 
-function areNodesSemanticallyEqual(a: JsonAstNode, b: JsonAstNode): boolean {
+function areNodesSemanticallyEqual(a: JsonAstNode, b: JsonAstNode, ignoreKeyOrder = true): boolean {
   if (a.type !== b.type) return false;
   switch (a.type) {
     case 'null':
@@ -121,31 +121,43 @@ function areNodesSemanticallyEqual(a: JsonAstNode, b: JsonAstNode): boolean {
     case 'array': {
       const bArr = b as Extract<JsonAstNode, { type: 'array' }>;
       if (a.items.length !== bArr.items.length) return false;
-      return a.items.every((item, idx) => areNodesSemanticallyEqual(item, bArr.items[idx]));
+      return a.items.every((item, idx) => areNodesSemanticallyEqual(item, bArr.items[idx], ignoreKeyOrder));
     }
     case 'object': {
       const bObj = b as Extract<JsonAstNode, { type: 'object' }>;
       if (a.entries.length !== bObj.entries.length) return false;
+      if (!ignoreKeyOrder) {
+        return a.entries.every(
+          (e, idx) =>
+            e.key === bObj.entries[idx].key &&
+            areNodesSemanticallyEqual(e.value, bObj.entries[idx].value, false),
+        );
+      }
       const bMap = new Map(bObj.entries.map((e) => [e.key, e.value]));
       return a.entries.every((e) => {
         const bVal = bMap.get(e.key);
-        return bVal !== undefined && areNodesSemanticallyEqual(e.value, bVal);
+        return bVal !== undefined && areNodesSemanticallyEqual(e.value, bVal, true);
       });
     }
   }
 }
 
-export function computeSemanticChanges(left: JsonAstNode, right: JsonAstNode): SemanticChange[] {
+export function computeSemanticChanges(
+  left: JsonAstNode,
+  right: JsonAstNode,
+  ignoreKeyOrder = true,
+): SemanticChange[] {
   const changes: SemanticChange[] = [];
   let seq = 0;
 
   const walk = (a: JsonAstNode, b: JsonAstNode, path: PathSegment[]) => {
-    if (areNodesSemanticallyEqual(a, b)) return;
+    if (areNodesSemanticallyEqual(a, b, ignoreKeyOrder)) return;
 
     if (a.type === 'object' && b.type === 'object') {
       const aMap = new Map(a.entries.map((e) => [e.key, e.value]));
       const bMap = new Map(b.entries.map((e) => [e.key, e.value]));
       const allKeys = Array.from(new Set([...aMap.keys(), ...bMap.keys()]));
+      const beforeCount = changes.length;
 
       for (const key of allKeys) {
         const nextPath = [...path, key];
@@ -171,6 +183,23 @@ export function computeSemanticChanges(left: JsonAstNode, right: JsonAstNode): S
           });
         } else if (aVal !== undefined && bVal !== undefined) {
           walk(aVal, bVal, nextPath);
+        }
+      }
+
+      if (!ignoreKeyOrder && changes.length === beforeCount) {
+        const aOrder = a.entries.map((e) => e.key);
+        const bOrder = b.entries.map((e) => e.key);
+        if (aOrder.some((k, idx) => k !== bOrder[idx])) {
+          changes.push({
+            id: `chg-${++seq}`,
+            kind: 'modified',
+            path,
+            jsonPath: formatJsonPath(path),
+            leftValue: `键顺序: [${aOrder.join(', ')}]`,
+            rightValue: `键顺序: [${bOrder.join(', ')}]`,
+            leftType: 'object',
+            rightType: 'object',
+          });
         }
       }
       return;
@@ -463,12 +492,13 @@ export function diffJsonStrings(
     };
   }
 
-  const changes = computeSemanticChanges(leftParsed.ast, rightParsed.ast);
+  const ignoreKeyOrder = options.ignoreKeyOrder !== false;
+  const changes = computeSemanticChanges(leftParsed.ast, rightParsed.ast, ignoreKeyOrder);
   const added = changes.filter((c) => c.kind === 'added').length;
   const removed = changes.filter((c) => c.kind === 'removed').length;
   const modified = changes.filter((c) => c.kind === 'modified').length;
 
-  const sortKeys = options.ignoreKeyOrder !== false ? 'asc' : 'none';
+  const sortKeys = ignoreKeyOrder ? 'asc' : 'none';
   const leftFormatted = serializeJsonAst(leftParsed.ast, { indent: 2, sortKeys });
   const rightFormatted = serializeJsonAst(rightParsed.ast, { indent: 2, sortKeys });
 
