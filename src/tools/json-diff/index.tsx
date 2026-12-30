@@ -173,7 +173,7 @@ export default function JsonDiffPage() {
   };
 
   const smallBtnClass =
-    'h-6 px-1.5 rounded-[5px] text-[11px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]';
+    'btn-ghost-action h-6 px-1.5 rounded-[5px] text-[11px] font-medium inline-flex items-center gap-1 shrink-0';
 
   const renderInputCard = (side: 'left' | 'right') => {
     const isLeft = side === 'left';
@@ -459,11 +459,7 @@ export default function JsonDiffPage() {
             type="button"
             onClick={handleSwap}
             title="交换左右 JSON"
-            className="h-7 px-2 rounded-[6px] border text-[12px] font-medium inline-flex items-center gap-1 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
           >
             <ArrowLeftRight size={13} strokeWidth={1.8} />
             <span className="hidden xl:inline">交换</span>
@@ -473,11 +469,7 @@ export default function JsonDiffPage() {
             type="button"
             onClick={handleLoadSample}
             title="加载对比示例"
-            className="h-7 px-2 rounded-[6px] border text-[12px] font-medium inline-flex items-center gap-1 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
           >
             <Sparkles size={13} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
             <span className="hidden sm:inline">示例</span>
@@ -487,11 +479,7 @@ export default function JsonDiffPage() {
             type="button"
             onClick={handleCopyDiffReport}
             title="复制结构化 Diff 报告"
-            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 transition-colors"
-            style={{
-              backgroundColor: 'var(--color-brand)',
-              color: 'var(--color-text-inverse)',
-            }}
+            className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
           >
             <Copy size={13} strokeWidth={1.85} />
             <span className="hidden sm:inline">复制报告</span>
@@ -503,11 +491,7 @@ export default function JsonDiffPage() {
               onClick={() => setDiffFullscreen((f) => !f)}
               title={diffFullscreen ? '退出全屏' : '最大化对比视图'}
               aria-label={diffFullscreen ? '退出全屏' : '最大化对比视图'}
-              className="w-7 h-7 rounded-[6px] border inline-flex items-center justify-center transition-colors hover:bg-[var(--color-bg-hover)]"
-              style={{
-                borderColor: 'var(--color-border-subtle)',
-                color: 'var(--color-text-secondary)',
-              }}
+              className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center"
             >
               {diffFullscreen ? (
                 <Minimize2 size={14} strokeWidth={1.8} />

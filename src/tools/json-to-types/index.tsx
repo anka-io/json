@@ -188,10 +188,10 @@ export default function JsonToTypesPage() {
   };
 
   const subBtnClass =
-    'h-[26px] px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]';
+    'btn-ghost-action h-[26px] px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   const headerGhostBtnClass =
-    'h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]';
+    'btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   /* ========================================================================
    * LEFT PANE CARD — Raw JSON Input
@@ -275,7 +275,12 @@ export default function JsonToTypesPage() {
               e.target.value = '';
             }}
           />
-          <button type="button" onClick={handleLoadSample} className={headerGhostBtnClass} title="加载示例 JSON">
+          <button
+            type="button"
+            onClick={handleLoadSample}
+            className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+            title="加载示例 JSON"
+          >
             <Sparkles size={13} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
             <span>示例</span>
           </button>
@@ -310,14 +315,16 @@ export default function JsonToTypesPage() {
           color: 'var(--color-text-secondary)',
         }}
       >
-        <button type="button" onClick={handleFormat} className={subBtnClass}>
-          <AlignLeft size={13} strokeWidth={1.8} />
-          <span>格式化</span>
-        </button>
-        <button type="button" onClick={handleMinify} className={subBtnClass}>
-          <Minimize2 size={13} strokeWidth={1.8} />
-          <span>压缩</span>
-        </button>
+        <div className="btn-surface-group">
+          <button type="button" onClick={handleFormat}>
+            <AlignLeft size={13} strokeWidth={1.8} />
+            <span>格式化</span>
+          </button>
+          <button type="button" onClick={handleMinify}>
+            <Minimize2 size={13} strokeWidth={1.8} />
+            <span>压缩</span>
+          </button>
+        </div>
         <button
           type="button"
           onClick={handleRepair}
@@ -454,11 +461,7 @@ export default function JsonToTypesPage() {
           <button
             type="button"
             onClick={handleCopy}
-            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
-            style={{
-              backgroundColor: 'var(--color-brand)',
-              color: 'var(--color-text-inverse)',
-            }}
+            className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
           >
             <Copy size={13} strokeWidth={1.85} />
             <span>复制</span>
@@ -469,11 +472,7 @@ export default function JsonToTypesPage() {
             onClick={handleDownload}
             title={`下载 ${result.filename}`}
             aria-label="下载代码文件"
-            className="w-7 h-7 rounded-[6px] border inline-flex items-center justify-center shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center shrink-0"
           >
             <Download size={14} strokeWidth={1.8} />
           </button>
@@ -483,11 +482,7 @@ export default function JsonToTypesPage() {
             onClick={() => setRightFullscreen((f) => !f)}
             title={rightFullscreen ? '退出全屏' : '全屏查看'}
             aria-label={rightFullscreen ? '退出全屏' : '全屏查看'}
-            className="hidden lg:inline-flex w-7 h-7 rounded-[6px] border items-center justify-center shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface hidden lg:inline-flex w-7 h-7 rounded-[6px] items-center justify-center shrink-0"
           >
             {rightFullscreen ? (
               <Minimize2 size={14} strokeWidth={1.8} />

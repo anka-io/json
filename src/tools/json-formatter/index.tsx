@@ -69,6 +69,7 @@ export default function JsonFormatterPage() {
     mode: 'expand' | 'collapse' | 'default';
     version: number;
   }>({ mode: 'default', version: 0 });
+  const [isCollapsedAll, setIsCollapsedAll] = useState<boolean>(false);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
@@ -227,14 +228,25 @@ export default function JsonFormatterPage() {
     setHoveredPath('$');
     setSortOrder('none');
     setUnicodeEscaped(false);
+    setIsCollapsedAll(false);
   };
 
   const handleLoadSample = () => {
     setSortOrder('none');
     setUnicodeEscaped(false);
     setHoveredPath('$');
+    setIsCollapsedAll(false);
     setRawInput(SAMPLE_JSON);
     addHistory('json-formatter', SAMPLE_JSON);
+  };
+
+  const handleToggleCollapseAll = () => {
+    const nextCollapsed = !isCollapsedAll;
+    setIsCollapsedAll(nextCollapsed);
+    setCollapseSignal((s) => ({
+      mode: nextCollapsed ? 'collapse' : 'expand',
+      version: s.version + 1,
+    }));
   };
 
   const handleFileUpload = (file: File) => {
@@ -244,6 +256,7 @@ export default function JsonFormatterPage() {
       setSortOrder('none');
       setUnicodeEscaped(false);
       setHoveredPath('$');
+      setIsCollapsedAll(false);
       setRawInput(text);
       addHistory('json-formatter', text);
       pushToast('success', `已导入 ${file.name}`);
@@ -281,10 +294,10 @@ export default function JsonFormatterPage() {
   );
 
   const subBtnClass =
-    'h-[26px] px-1.5 xl:px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:bg-[var(--color-bg-hover)] active:bg-[var(--color-bg-active)]';
+    'btn-ghost-action h-[26px] px-1.5 xl:px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   const headerGhostBtnClass =
-    'h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:bg-[var(--color-bg-hover)] active:bg-[var(--color-bg-active)]';
+    'btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
   /* ========================================================================
    * LEFT PANE CARD — Symmetrical Header (44px) + Sub-bar (36px) + Editor + Footer (32px)
@@ -376,7 +389,7 @@ export default function JsonFormatterPage() {
           <button
             type="button"
             onClick={handleLoadSample}
-            className={headerGhostBtnClass}
+            className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
             title="加载示例 JSON"
           >
             <Sparkles size={13} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
@@ -413,16 +426,17 @@ export default function JsonFormatterPage() {
           color: 'var(--color-text-secondary)',
         }}
       >
-        <div className="flex items-center gap-1 shrink-0">
-          <button type="button" onClick={() => handleFormat()} className={subBtnClass} title="格式化美化">
-            <AlignLeft size={13} strokeWidth={1.8} />
-            <span>格式化</span>
-          </button>
-          <button type="button" onClick={handleMinify} className={subBtnClass} title="压缩为单行 JSON">
-            <Minimize2 size={13} strokeWidth={1.8} />
-            <span>压缩</span>
-          </button>
-          <div className="w-[1px] h-3.5 mx-0.5 shrink-0" style={{ backgroundColor: 'var(--color-border-subtle)' }} />
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="btn-surface-group">
+            <button type="button" onClick={() => handleFormat()} title="格式化美化">
+              <AlignLeft size={13} strokeWidth={1.8} />
+              <span>格式化</span>
+            </button>
+            <button type="button" onClick={handleMinify} title="压缩为单行 JSON">
+              <Minimize2 size={13} strokeWidth={1.8} />
+              <span>压缩</span>
+            </button>
+          </div>
           <button type="button" onClick={handleEscape} className={subBtnClass} title="转义字符串">
             <Quote size={13} strokeWidth={1.8} />
             <span>转义</span>
@@ -619,11 +633,7 @@ export default function JsonFormatterPage() {
           <button
             type="button"
             onClick={() => handleCopy(formattedCode || rawInput, '已复制格式化 JSON')}
-            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors hover:opacity-95 active:opacity-90"
-            style={{
-              backgroundColor: 'var(--color-brand)',
-              color: 'var(--color-text-inverse)',
-            }}
+            className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
           >
             <Copy size={13} strokeWidth={1.85} />
             <span>复制</span>
@@ -634,11 +644,7 @@ export default function JsonFormatterPage() {
             onClick={handleDownload}
             title="下载 .json 文件"
             aria-label="下载 JSON 文件"
-            className="w-7 h-7 rounded-[6px] border inline-flex items-center justify-center shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center shrink-0"
           >
             <Download size={14} strokeWidth={1.8} />
           </button>
@@ -648,11 +654,7 @@ export default function JsonFormatterPage() {
             onClick={() => setRightFullscreen((f) => !f)}
             title={rightFullscreen ? '退出全屏' : '全屏查看'}
             aria-label={rightFullscreen ? '退出全屏' : '全屏查看'}
-            className="w-7 h-7 rounded-[6px] border inline-flex items-center justify-center shrink-0 transition-colors hover:bg-[var(--color-bg-hover)]"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-            }}
+            className="btn-surface w-7 h-7 rounded-[6px] inline-flex items-center justify-center shrink-0"
           >
             {rightFullscreen ? (
               <Minimize2 size={14} strokeWidth={1.8} />
@@ -672,26 +674,25 @@ export default function JsonFormatterPage() {
           color: 'var(--color-text-secondary)',
         }}
       >
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setCollapseSignal((s) => ({ mode: 'expand', version: s.version + 1 }))}
-            className={subBtnClass}
-            title="全部展开"
+            onClick={handleToggleCollapseAll}
+            className="btn-surface h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+            title={isCollapsedAll ? '展开全部节点' : '折叠全部子节点'}
           >
-            <ChevronsUpDown size={13} strokeWidth={1.8} />
-            <span>展开</span>
+            {isCollapsedAll ? (
+              <>
+                <ChevronsUpDown size={13} strokeWidth={1.8} />
+                <span>全部展开</span>
+              </>
+            ) : (
+              <>
+                <ChevronsDownUp size={13} strokeWidth={1.8} />
+                <span>全部折叠</span>
+              </>
+            )}
           </button>
-          <button
-            type="button"
-            onClick={() => setCollapseSignal((s) => ({ mode: 'collapse', version: s.version + 1 }))}
-            className={subBtnClass}
-            title="全部折叠"
-          >
-            <ChevronsDownUp size={13} strokeWidth={1.8} />
-            <span>折叠</span>
-          </button>
-          <div className="w-[1px] h-3.5 mx-0.5 shrink-0" style={{ backgroundColor: 'var(--color-border-subtle)' }} />
           <button
             type="button"
             onClick={handleToggleUnicode}
