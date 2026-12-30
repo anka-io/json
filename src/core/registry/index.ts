@@ -11,47 +11,57 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'format',
     label: '格式化',
-    description: 'XML、SQL、HTML、CSS、YAML 等代码美化',
+    description: 'YAML、SQL 等结构化配置与查询美化',
     iconName: 'Paintbrush',
   },
   {
     id: 'common',
     label: '常用工具',
-    description: '时间戳、UUID、Cron 表达式与正则测试',
+    description: '时间戳转换、UUID v4/v7、ULID 与 NanoID 生成',
     iconName: 'Wrench',
-  },
-  {
-    id: 'image',
-    label: '图片工具',
-    description: '图片 Base64 互转、压缩与 SVG 优化',
-    iconName: 'Image',
-  },
-  {
-    id: 'network',
-    label: '网络工具',
-    description: 'URL 解析、HTTP 状态码与 IP 查询',
-    iconName: 'Globe',
-  },
-  {
-    id: 'text',
-    label: '文本工具',
-    description: '文本 Diff 对比、去重、排序与字数统计',
-    iconName: 'FileText',
   },
   {
     id: 'crypto',
     label: '编码加密',
-    description: 'Base64、URL 编解码、JWT 解析、MD5/SHA 哈希',
+    description: 'Base64 UTF-8 编解码与 JWT 本地安全解析验签',
     iconName: 'Lock',
+  },
+  {
+    id: 'text',
+    label: '文本工具',
+    description: '文本并排/合并差异对比与行级高亮',
+    iconName: 'FileText',
+  },
+  {
+    id: 'network',
+    label: '网络工具',
+    description: 'URL 参数可视化解析、构造与编解码',
+    iconName: 'Globe',
+  },
+  {
+    id: 'image',
+    label: '图片工具',
+    description: '图片 Base64 双向转换、剪贴板粘贴与片段生成',
+    iconName: 'Image',
   },
 ];
 
 const JsonFormatterPage = lazy(() => import('@/tools/json-formatter'));
 const JsonDiffPage = lazy(() => import('@/tools/json-diff'));
 const JsonToTypesPage = lazy(() => import('@/tools/json-to-types'));
+const JsonPathPage = lazy(() => import('@/tools/jsonpath'));
+const YamlJsonPage = lazy(() => import('@/tools/yaml-json'));
+const SqlFormatterPage = lazy(() => import('@/tools/sql-formatter'));
+const TimestampPage = lazy(() => import('@/tools/timestamp'));
+const UuidGeneratorPage = lazy(() => import('@/tools/uuid-generator'));
+const ImageBase64Page = lazy(() => import('@/tools/image-base64'));
+const UrlParserPage = lazy(() => import('@/tools/url-parser'));
+const TextDiffPage = lazy(() => import('@/tools/text-diff'));
+const Base64CodecPage = lazy(() => import('@/tools/base64-codec'));
+const JwtDecoderPage = lazy(() => import('@/tools/jwt-decoder'));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
-  // JSON 工具（首期核心实现）
+  // JSON 工具
   {
     id: 'json-formatter',
     name: 'JSON 在线解析与格式化',
@@ -74,7 +84,6 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     path: '/tools/json-diff',
     keywords: ['json', 'diff', 'compare', '对比', '差异'],
     status: 'ready',
-    badge: '新上线',
     component: JsonDiffPage,
   },
   {
@@ -86,111 +95,129 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     path: '/tools/json-to-types',
     keywords: ['json', 'typescript', 'go', 'java', 'interface', 'struct', 'record', '实体', '类型'],
     status: 'ready',
-    badge: '新上线',
     component: JsonToTypesPage,
   },
   {
     id: 'jsonpath',
     name: 'JSONPath 表达式查询',
     shortName: 'JSONPath 查询',
-    description: '使用 JSONPath 语法快速筛选与提取嵌套数据',
+    description: '实时表达式求值、条件过滤 [?(...)]、精确路径明细与 64 位大数保真',
     category: 'json',
     path: '/tools/jsonpath',
-    keywords: ['jsonpath', 'query', 'filter', '查询'],
-    status: 'coming_soon',
+    keywords: ['jsonpath', 'query', 'filter', 'path', '查询', '筛选'],
+    status: 'ready',
+    component: JsonPathPage,
   },
 
-  // 格式化分类（预留扩展）
+  // 格式化
   {
     id: 'yaml-json',
     name: 'YAML ⇄ JSON 互转',
-    description: 'YAML 与 JSON 双向无损转换与格式化',
+    shortName: 'YAML ⇄ JSON',
+    description: 'YAML 1.2 与 JSON 双向无损实时转换、键名排序与缩进定制',
     category: 'format',
     path: '/tools/yaml-json',
-    keywords: ['yaml', 'yml', 'json', 'convert'],
-    status: 'coming_soon',
+    keywords: ['yaml', 'yml', 'json', 'convert', '互转'],
+    status: 'ready',
+    component: YamlJsonPage,
   },
   {
     id: 'sql-formatter',
     name: 'SQL 格式化美化',
-    description: '支持 MySQL / PostgreSQL / SQLite 语句缩进美化',
+    shortName: 'SQL 格式化',
+    description: '支持 MySQL / PostgreSQL / SQLite / T-SQL 缩进美化、关键字大小写与单行压缩',
     category: 'format',
     path: '/tools/sql-formatter',
-    keywords: ['sql', 'format', 'mysql', 'postgres'],
-    status: 'coming_soon',
+    keywords: ['sql', 'format', 'mysql', 'postgres', 'sqlite'],
+    status: 'ready',
+    component: SqlFormatterPage,
   },
 
   // 常用工具
   {
     id: 'timestamp',
     name: '时间戳转换',
-    description: 'Unix 秒/毫秒时间戳与本地/UTC 日期互转',
+    shortName: '时间戳转换',
+    description: '实时 Unix 时钟、秒/毫秒/微秒自动识别、多时区对照与批量多行转换',
     category: 'common',
     path: '/tools/timestamp',
-    keywords: ['timestamp', 'date', 'unix', '时间'],
-    status: 'coming_soon',
+    keywords: ['timestamp', 'date', 'unix', 'epoch', '时间', '时间戳'],
+    status: 'ready',
+    component: TimestampPage,
   },
   {
     id: 'uuid-generator',
     name: 'UUID / ULID 生成器',
-    description: '批量生成 UUID v4/v7 与 NanoID',
+    shortName: 'UUID / ULID',
+    description: '批量生成 UUID v4/v7、ULID 与 NanoID，内置 UUID v7 / ULID 时间反解',
     category: 'common',
     path: '/tools/uuid',
-    keywords: ['uuid', 'guid', 'nanoid', 'id'],
-    status: 'coming_soon',
+    keywords: ['uuid', 'ulid', 'guid', 'nanoid', 'id', '生成器'],
+    status: 'ready',
+    component: UuidGeneratorPage,
   },
 
-  // 图片工具
+  // 编码加密
   {
-    id: 'image-base64',
-    name: '图片 ⇄ Base64 转换',
-    description: '本地完成图片与 Data URL Base64 互转',
-    category: 'image',
-    path: '/tools/image-base64',
-    keywords: ['image', 'base64', 'png', 'svg'],
-    status: 'coming_soon',
+    id: 'jwt-decoder',
+    name: 'JWT 在线解析',
+    shortName: 'JWT 解析',
+    description: '纯本地解码 Header / Payload、自动解读过期时间并支持 Web Crypto HMAC 验签',
+    category: 'crypto',
+    path: '/tools/jwt',
+    keywords: ['jwt', 'token', 'auth', 'decode', 'hs256', '鉴权'],
+    status: 'ready',
+    component: JwtDecoderPage,
   },
-
-  // 网络工具
   {
-    id: 'url-parser',
-    name: 'URL 参数解析与构造',
-    description: '拆解 Query Params、协议、路径并支持快速编辑',
-    category: 'network',
-    path: '/tools/url-parser',
-    keywords: ['url', 'query', 'uri', '解析'],
-    status: 'coming_soon',
+    id: 'base64-codec',
+    name: 'Base64 编解码',
+    shortName: 'Base64 编解码',
+    description: 'UTF-8 中文无乱码、URL-Safe 与无填充支持、本地文件一键转 Base64',
+    category: 'crypto',
+    path: '/tools/base64',
+    keywords: ['base64', 'encode', 'decode', 'url-safe', '编码', '解码'],
+    status: 'ready',
+    component: Base64CodecPage,
   },
 
   // 文本工具
   {
     id: 'text-diff',
     name: '文本差异对比',
-    description: '按行/按词高亮显示两段文本差异',
+    shortName: '文本对比',
+    description: '支持并排/合并双视图、忽略空白与大小写、增删行数精准统计',
     category: 'text',
     path: '/tools/text-diff',
     keywords: ['text', 'diff', 'compare', '文本对比'],
-    status: 'coming_soon',
+    status: 'ready',
+    component: TextDiffPage,
   },
 
-  // 编码加密
+  // 网络工具
   {
-    id: 'base64-codec',
-    name: 'Base64 编解码',
-    description: '支持 UTF-8 中文文本与 URL-Safe Base64 编解码',
-    category: 'crypto',
-    path: '/tools/base64',
-    keywords: ['base64', 'encode', 'decode', '编码'],
-    status: 'coming_soon',
+    id: 'url-parser',
+    name: 'URL 参数解析与构造',
+    shortName: 'URL 解析构造',
+    description: '拆解协议/主机/路径/锚点与可编辑 Query 表格，实时双向同步与编解码',
+    category: 'network',
+    path: '/tools/url-parser',
+    keywords: ['url', 'query', 'uri', 'encode', 'decode', '解析'],
+    status: 'ready',
+    component: UrlParserPage,
   },
+
+  // 图片工具
   {
-    id: 'jwt-decoder',
-    name: 'JWT 在线解析',
-    description: '本地解码 JWT Header 与 Payload，检查过期时间',
-    category: 'crypto',
-    path: '/tools/jwt',
-    keywords: ['jwt', 'token', 'auth', 'decode'],
-    status: 'coming_soon',
+    id: 'image-base64',
+    name: '图片 ⇄ Base64 转换',
+    shortName: '图片 ⇄ Base64',
+    description: '支持拖拽与剪贴板 Ctrl+V 粘贴截图，生成 Data URL / HTML / CSS 并支持反向预览下载',
+    category: 'image',
+    path: '/tools/image-base64',
+    keywords: ['image', 'base64', 'png', 'svg', 'dataurl', '图片'],
+    status: 'ready',
+    component: ImageBase64Page,
   },
 ];
 
