@@ -66,15 +66,17 @@ export default function ToolsDirectoryPage() {
                             {tool.name}
                           </span>
                           {isReady ? (
-                            <span
-                              className="text-[11px] px-1.5 py-0.5 rounded-[4px] font-medium shrink-0"
-                              style={{
-                                backgroundColor: 'var(--color-brand-subtle)',
-                                color: 'var(--color-brand)',
-                              }}
-                            >
-                              {tool.badge ?? '可用'}
-                            </span>
+                            tool.badge ? (
+                              <span
+                                className="text-[11px] px-1.5 py-0.5 rounded-[4px] font-medium shrink-0"
+                                style={{
+                                  backgroundColor: 'var(--color-brand-subtle)',
+                                  color: 'var(--color-brand)',
+                                }}
+                              >
+                                {tool.badge}
+                              </span>
+                            ) : null
                           ) : (
                             <span
                               className="text-[11px] px-1.5 py-0.5 rounded-[4px] shrink-0"

@@ -330,12 +330,12 @@ export function MainLayout({ children }: MainLayoutProps) {
                                 <span className="truncate font-medium">
                                   {tool.shortName ?? tool.name}
                                 </span>
-                                {tool.status === 'ready' ? (
+                                {isActive ? (
                                   <span
                                     className="w-1.5 h-1.5 rounded-full shrink-0"
                                     style={{ backgroundColor: 'var(--color-brand)' }}
                                   />
-                                ) : (
+                                ) : tool.status === 'coming_soon' ? (
                                   <span
                                     className="text-[10px] px-1.5 py-0.5 rounded-[4px] shrink-0"
                                     style={{
@@ -345,7 +345,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                                   >
                                     Soon
                                   </span>
-                                )}
+                                ) : null}
                               </button>
                             );
                           })}
