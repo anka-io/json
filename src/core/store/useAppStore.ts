@@ -77,7 +77,7 @@ applyThemeToDom(initialTheme);
 
 export const useAppStore = create<AppState>((set, get) => ({
   theme: initialTheme,
-  favorites: loadJsonStorage<string[]>(STORAGE_KEYS.FAVORITES, ['json-formatter']),
+  favorites: loadJsonStorage<string[]>(STORAGE_KEYS.FAVORITES, []),
   history: loadJsonStorage<HistoryItem[]>(STORAGE_KEYS.HISTORY, []),
   commandPaletteOpen: false,
   historyDrawerOpen: false,

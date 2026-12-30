@@ -47,12 +47,15 @@ const errorLineField = StateField.define<DecorationSet>({
 });
 
 const jsonHighlightStyle = HighlightStyle.define([
-  { tag: tags.propertyName, color: 'var(--json-key)' },
+  { tag: tags.propertyName, color: 'var(--json-key)', fontWeight: '500' },
   { tag: tags.string, color: 'var(--json-string)' },
   { tag: tags.number, color: 'var(--json-number)' },
-  { tag: tags.bool, color: 'var(--json-boolean)' },
-  { tag: tags.null, color: 'var(--json-null)' },
-  { tag: [tags.brace, tags.squareBracket, tags.punctuation, tags.separator], color: 'var(--json-punctuation)' },
+  { tag: tags.bool, color: 'var(--json-boolean)', fontWeight: '500' },
+  { tag: tags.null, color: 'var(--json-null)', fontStyle: 'italic' },
+  {
+    tag: [tags.brace, tags.squareBracket, tags.punctuation, tags.separator],
+    color: 'var(--json-punctuation)',
+  },
 ]);
 
 const baseEditorTheme = EditorView.theme({
@@ -60,29 +63,59 @@ const baseEditorTheme = EditorView.theme({
     height: '100%',
     backgroundColor: 'var(--color-bg-surface)',
     color: 'var(--color-text-primary)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '13px',
+  },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-mono)',
+    lineHeight: '1.65',
   },
   '.cm-content': {
     caretColor: 'var(--color-brand)',
-    padding: '12px 0',
+    padding: '12px 12px 24px 0',
   },
   '.cm-line': {
-    padding: '0 12px',
+    padding: '0 10px 0 12px',
   },
   '.cm-gutters': {
     backgroundColor: 'var(--color-bg-surface)',
     color: 'var(--color-text-muted)',
     borderRight: '1px solid var(--color-border-subtle)',
+    minWidth: '52px',
+    paddingLeft: '8px',
     paddingRight: '4px',
   },
+  '.cm-lineNumbers': {
+    minWidth: '28px',
+  },
+  '.cm-lineNumbers .cm-gutterElement': {
+    padding: '0 6px 0 4px',
+    textAlign: 'right',
+    minWidth: '28px',
+    fontSize: '12px',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '.cm-foldGutter': {
+    width: '16px',
+  },
+  '.cm-foldGutter .cm-gutterElement': {
+    padding: '0',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    lineHeight: '1',
+  },
   '.cm-activeLineGutter': {
-    backgroundColor: 'var(--color-bg-hover)',
+    backgroundColor: 'var(--json-line-hover)',
     color: 'var(--color-text-primary)',
+    fontWeight: '500',
   },
   '.cm-activeLine': {
     backgroundColor: 'var(--json-line-hover)',
   },
   '.cm-cursor, .cm-dropCursor': {
     borderLeftColor: 'var(--color-brand)',
+    borderLeftWidth: '2px',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: 'var(--color-brand-subtle)',
@@ -94,6 +127,7 @@ const baseEditorTheme = EditorView.theme({
   '.cm-foldGutter span': {
     color: 'var(--color-text-muted)',
     cursor: 'pointer',
+    fontSize: '11px',
   },
 });
 
@@ -109,7 +143,7 @@ interface CodeEditorProps {
 export function CodeEditor({
   value,
   onChange,
-  placeholder = '请输入json数据...',
+  placeholder = '在此输入或粘贴 JSON 数据，或拖拽 .json 文件到此处...',
   readOnly = false,
   errorLine = null,
   onCursorChange,
@@ -166,11 +200,9 @@ export function CodeEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // Only recreate when readOnly or placeholder changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly, placeholder]);
 
-  // Sync external value changes without breaking cursor
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -182,7 +214,6 @@ export function CodeEditor({
     }
   }, [value]);
 
-  // Sync error line highlight
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;

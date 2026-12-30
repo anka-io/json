@@ -1,5 +1,5 @@
 /* ==========================================================================
- * OpenJson Unified Design Tokens
+ * OpenJson Unified Design Tokens (v2 Refined Workbench)
  * Hybrid System: Microsoft Fluent 2 (Primary) + IBM Carbon (Secondary)
  * Single Source of Truth: /DESIGN.md
  * ========================================================================== */
@@ -12,24 +12,25 @@
   --color-brand-subtle: #ecfdf5;
   --color-brand-border: #a7f3d0;
 
-  /* Surfaces */
-  --color-bg-canvas: #f5f7f9;
-  --color-bg-surface: #ffffff;
-  --color-bg-subtle: #f8fafc;
-  --color-bg-hover: #f1f5f9;
-  --color-bg-active: #e2e8f0;
-  --color-bg-elevated: #ffffff;
+  /* Surfaces — Framed Workbench Hierarchy */
+  --color-bg-canvas: #f3f5f8;       /* Soft cool-gray outer workbench canvas */
+  --color-bg-surface: #ffffff;      /* Crisp white card panels & header */
+  --color-bg-subtle: #f8fafc;       /* Secondary sub-toolbar & card footers */
+  --color-bg-control: #eef2f6;      /* Segmented control track / search pill */
+  --color-bg-hover: #f1f5f9;        /* Button / menu item hover */
+  --color-bg-active: #e2e8f0;       /* Active / pressed state */
+  --color-bg-elevated: #ffffff;     /* Mega-menu, dropdowns, modals */
 
   /* Borders */
-  --color-border-subtle: #e5e7eb;
-  --color-border-default: #d1d5db;
-  --color-border-strong: #9ca3af;
+  --color-border-subtle: #e5e9f0;   /* Soft card dividers & inner borders */
+  --color-border-default: #d5dce6;  /* Card outer border & inputs */
+  --color-border-strong: #94a3b8;   /* Hover handle / emphasis */
 
   /* Typography Colors */
-  --color-text-primary: #111827;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #6b7280;
-  --color-text-disabled: #9ca3af;
+  --color-text-primary: #0f172a;    /* Crisp slate-900 primary text */
+  --color-text-secondary: #475569;  /* Slate-600 labels & icons */
+  --color-text-muted: #64748b;      /* Slate-500 metadata & hints */
+  --color-text-disabled: #94a3b8;
   --color-text-inverse: #ffffff;
 
   /* Semantic Status */
@@ -43,14 +44,16 @@
   --color-info: #2563eb;
   --color-info-bg: #eff6ff;
 
-  /* JSON Syntax Highlighting (WCAG AA) */
-  --json-key: #881391;
-  --json-string: #047857;
-  --json-number: #1d4ed8;
-  --json-boolean: #b45309;
-  --json-null: #6b7280;
-  --json-punctuation: #64748b;
-  --json-line-hover: #f8fafc;
+  /* Refined JSON Syntax Palette (Distinct Structural & Value Hue Separation) */
+  --json-key: #1e293b;              /* Slate-800: crisp structural key, distinct from emerald strings */
+  --json-string: #059669;           /* Emerald-600: readable string value */
+  --json-number: #2563eb;           /* Blue-600: unmistakable numeric values */
+  --json-boolean: #d97706;          /* Amber-600: warm boolean literal */
+  --json-null: #94a3b8;             /* Slate-400: subtle null */
+  --json-punctuation: #94a3b8;      /* Soft slate brackets/colons/commas */
+  --json-line-hover: #f8fafc;       /* Gentle row hover */
+  --json-match-bg: #fef08a;         /* Search match highlight */
+  --json-match-text: #0f172a;
 
   /* Spacing Scale (4px base + 2px/6px Fluent/Carbon micro-steps) */
   --space-0: 0px;
@@ -65,9 +68,9 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Typography — Windows/macOS CJK safe (never falls back to SimSun) */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
 
   --text-xs: 12px;
   --text-sm: 13px;
@@ -76,22 +79,23 @@
   --text-xl: 20px;
 
   /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
   --radius-xl: 12px;
   --radius-full: 9999px;
 
-  /* Elevation (Overlays only) */
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.02);
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
 
   /* Layout Geometry */
   --header-height: 52px;
-  --subnav-height: 40px;
-  --toolbar-height: 40px;
-  --statusbar-height: 26px;
+  --pane-header-height: 44px;
+  --pane-subbar-height: 36px;
+  --pane-footer-height: 32px;
 
   /* Z-Index */
   --z-base: 0;
@@ -116,22 +120,23 @@
   --color-brand-subtle: rgba(16, 185, 129, 0.14);
   --color-brand-border: rgba(16, 185, 129, 0.35);
 
-  --color-bg-canvas: #0f1115;
-  --color-bg-surface: #161920;
-  --color-bg-subtle: #1c2029;
-  --color-bg-hover: #242936;
-  --color-bg-active: #2e3444;
-  --color-bg-elevated: #1e232d;
+  --color-bg-canvas: #0b0e14;
+  --color-bg-surface: #131720;
+  --color-bg-subtle: #181d28;
+  --color-bg-control: #1e2433;
+  --color-bg-hover: #212838;
+  --color-bg-active: #2a3245;
+  --color-bg-elevated: #191f2b;
 
-  --color-border-subtle: #262b36;
-  --color-border-default: #343b4a;
-  --color-border-strong: #4b5563;
+  --color-border-subtle: #232a38;
+  --color-border-default: #2c3547;
+  --color-border-strong: #475569;
 
-  --color-text-primary: #f3f4f6;
-  --color-text-secondary: #9ca3af;
-  --color-text-muted: #6b7280;
-  --color-text-disabled: #4b5563;
-  --color-text-inverse: #0f1115;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-disabled: #475569;
+  --color-text-inverse: #06281c;
 
   --color-success: #34d399;
   --color-success-bg: rgba(16, 185, 129, 0.14);
@@ -143,15 +148,18 @@
   --color-info: #60a5fa;
   --color-info-bg: rgba(59, 130, 246, 0.14);
 
-  --json-key: #e879f9;
-  --json-string: #34d399;
-  --json-number: #60a5fa;
+  --json-key: #7dd3fc;
+  --json-string: #6ee7b7;
+  --json-number: #c4b5fd;
   --json-boolean: #fbbf24;
-  --json-null: #9ca3af;
+  --json-null: #64748b;
   --json-punctuation: #64748b;
-  --json-line-hover: rgba(255, 255, 255, 0.04);
+  --json-line-hover: rgba(255, 255, 255, 0.035);
+  --json-match-bg: rgba(250, 204, 21, 0.28);
+  --json-match-text: #fef08a;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
 }

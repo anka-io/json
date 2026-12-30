@@ -14,7 +14,7 @@ interface SplitPaneProps {
 export function SplitPane({
   left,
   right,
-  leftLabel = '原始输入',
+  leftLabel = '原始 JSON',
   rightLabel = '格式化视图',
   ratio,
   onRatioChange,
@@ -50,8 +50,8 @@ export function SplitPane({
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0) return;
       const nextRatio = (e.clientX - rect.left) / rect.width;
-      const minRatio = Math.max(0.22, 280 / rect.width);
-      const maxRatio = Math.min(0.78, 1 - 280 / rect.width);
+      const minRatio = Math.max(0.24, 300 / rect.width);
+      const maxRatio = Math.min(0.76, 1 - 320 / rect.width);
       onRatioChange(Math.min(maxRatio, Math.max(minRatio, nextRatio)));
     };
 
@@ -70,23 +70,33 @@ export function SplitPane({
     };
   }, [dragging, onRatioChange]);
 
+  const cardStyle = {
+    backgroundColor: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    boxShadow: 'var(--shadow-card)',
+  };
+
   if (rightFullscreen) {
     return (
-      <div className="h-full w-full flex flex-col min-h-0" style={{ backgroundColor: 'var(--color-bg-surface)' }}>
-        {right}
+      <div className="h-full w-full p-2.5 sm:p-3 flex flex-col min-h-0">
+        <div
+          className="h-full w-full flex flex-col min-h-0 rounded-[10px] border overflow-hidden"
+          style={cardStyle}
+        >
+          {right}
+        </div>
       </div>
     );
   }
 
   if (isCompact) {
     return (
-      <div className="h-full w-full flex flex-col min-h-0">
+      <div className="h-full w-full p-2.5 flex flex-col gap-2.5 min-h-0">
         {/* Segmented mobile/tablet tab switcher */}
         <div
-          className="shrink-0 flex items-center gap-1 px-3 py-1.5 border-b"
+          className="shrink-0 flex items-center gap-1 p-1 rounded-[9px]"
           style={{
-            backgroundColor: 'var(--color-bg-subtle)',
-            borderColor: 'var(--color-border-subtle)',
+            backgroundColor: 'var(--color-bg-control)',
           }}
           role="tablist"
         >
@@ -95,13 +105,13 @@ export function SplitPane({
             role="tab"
             aria-selected={activeMobileTab === 'left'}
             onClick={() => setActiveMobileTab('left')}
-            className="flex-1 h-9 rounded-[6px] text-[13px] font-medium transition-colors"
+            className="flex-1 h-9 rounded-[7px] text-[13px] font-medium transition-all"
             style={{
               backgroundColor:
                 activeMobileTab === 'left' ? 'var(--color-bg-surface)' : 'transparent',
               color:
                 activeMobileTab === 'left'
-                  ? 'var(--color-brand)'
+                  ? 'var(--color-text-primary)'
                   : 'var(--color-text-secondary)',
               boxShadow: activeMobileTab === 'left' ? 'var(--shadow-sm)' : 'none',
             }}
@@ -113,13 +123,13 @@ export function SplitPane({
             role="tab"
             aria-selected={activeMobileTab === 'right'}
             onClick={() => setActiveMobileTab('right')}
-            className="flex-1 h-9 rounded-[6px] text-[13px] font-medium transition-colors"
+            className="flex-1 h-9 rounded-[7px] text-[13px] font-medium transition-all"
             style={{
               backgroundColor:
                 activeMobileTab === 'right' ? 'var(--color-bg-surface)' : 'transparent',
               color:
                 activeMobileTab === 'right'
-                  ? 'var(--color-brand)'
+                  ? 'var(--color-text-primary)'
                   : 'var(--color-text-secondary)',
               boxShadow: activeMobileTab === 'right' ? 'var(--shadow-sm)' : 'none',
             }}
@@ -128,11 +138,14 @@ export function SplitPane({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 relative">
-          <div className={activeMobileTab === 'left' ? 'h-full w-full flex flex-col' : 'hidden'}>
+        <div
+          className="flex-1 min-h-0 rounded-[10px] border overflow-hidden flex flex-col"
+          style={cardStyle}
+        >
+          <div className={activeMobileTab === 'left' ? 'h-full w-full flex flex-col min-h-0' : 'hidden'}>
             {left}
           </div>
-          <div className={activeMobileTab === 'right' ? 'h-full w-full flex flex-col' : 'hidden'}>
+          <div className={activeMobileTab === 'right' ? 'h-full w-full flex flex-col min-h-0' : 'hidden'}>
             {right}
           </div>
         </div>
@@ -141,44 +154,44 @@ export function SplitPane({
   }
 
   return (
-    <div ref={containerRef} className="h-full w-full flex min-h-0 overflow-hidden">
+    <div ref={containerRef} className="h-full w-full p-3 flex min-h-0 overflow-hidden">
+      {/* Left Floating Card */}
       <div
-        className="h-full min-w-0 flex flex-col overflow-hidden"
+        className="h-full min-w-0 flex flex-col overflow-hidden rounded-[10px] border"
         style={{
-          width: `calc(${(ratio * 100).toFixed(3)}% - 3px)`,
-          backgroundColor: 'var(--color-bg-surface)',
+          ...cardStyle,
+          width: `calc(${(ratio * 100).toFixed(3)}% - 6px)`,
         }}
       >
         {left}
       </div>
 
-      {/* Draggable 6px hit-area splitter with 1px visual line */}
+      {/* Subtle 12px Breathing Gap with Hover Pill Drag Handle */}
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label="拖拽调整左右分栏宽度，双击重置"
-        title="拖拽调整宽度，双击重置"
+        title="拖拽调整宽度，双击重置比例"
         onMouseDown={handleMouseDown}
         onDoubleClick={() => onRatioChange(defaultRatio)}
-        className="group relative w-[6px] shrink-0 cursor-col-resize flex items-center justify-center select-none"
-        style={{ backgroundColor: 'var(--color-bg-canvas)' }}
+        className="group w-[12px] shrink-0 cursor-col-resize flex items-center justify-center select-none"
       >
         <div
-          className="h-full transition-all"
+          className="w-[4px] h-10 rounded-full transition-all duration-150"
           style={{
-            width: dragging ? '2px' : '1px',
-            backgroundColor: dragging ? 'var(--color-brand)' : 'var(--color-border-subtle)',
+            backgroundColor: dragging
+              ? 'var(--color-brand)'
+              : 'var(--color-border-default)',
+            opacity: dragging ? 1 : 0.65,
+            transform: dragging ? 'scaleY(1.25)' : 'scaleY(1)',
           }}
-        />
-        <div
-          className="absolute inset-y-0 w-[2px] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-          style={{ backgroundColor: 'var(--color-brand)' }}
         />
       </div>
 
+      {/* Right Floating Card */}
       <div
-        className="h-full flex-1 min-w-0 flex flex-col overflow-hidden"
-        style={{ backgroundColor: 'var(--color-bg-surface)' }}
+        className="h-full flex-1 min-w-0 flex flex-col overflow-hidden rounded-[10px] border"
+        style={cardStyle}
       >
         {right}
       </div>
