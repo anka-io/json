@@ -16,6 +16,7 @@
 | | **UUID / ULID 生成器** (`/tools/uuid`) | 批量生成 UUID v4/v7、ULID、NanoID，内置 UUID v7 / ULID 时间反解 |
 | **编码加密** | **JWT 在线解析** (`/tools/jwt`) | 三段彩色拆解、UTF-8 中文无乱码、自动转换 `exp`/`iat`、Web Crypto HMAC 本地验签 |
 | | **Base64 编解码** (`/tools/base64`) | UTF-8 中文无乱码、URL-Safe、去填充 `=`、MIME 76 列换行与本地文件编码 |
+| | **随机密码生成器** (`/tools/password`) | Web Crypto 无偏随机生成、比特熵强度估算、排除易混淆字符、批量生成与纯内存临时记录 |
 | **文本工具** | **文本差异对比** (`/tools/text-diff`) | 并排 / 合并双视图、忽略空白与大小写、增删行统计 |
 | **网络工具** | **URL 参数解析与构造** (`/tools/url-parser`) | 协议/主机/路径/锚点拆解、Query 可视化增删改实时回写、URL 编解码 |
 | **图片工具** | **图片 ⇄ Base64 转换** (`/tools/image-base64`) | 拖拽/剪贴板 `Ctrl+V` 粘贴截图、导出 Data URL / `<img>` / CSS、反向预览下载 |

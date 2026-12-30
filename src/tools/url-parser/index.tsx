@@ -54,18 +54,18 @@ export default function UrlParserPage() {
         {/* Top URL Input Card */}
         <section className="rounded-[10px] border overflow-hidden" style={cardStyle}>
           <div
-            className="h-[44px] px-4 border-b flex items-center justify-between gap-2"
+            className="min-h-[44px] px-3.5 sm:px-4 py-2 sm:py-0 sm:h-[44px] border-b flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
             style={{ borderColor: 'var(--color-border-subtle)' }}
           >
-            <span className="text-[13px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
+            <span className="text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0" style={{ color: 'var(--color-text-primary)' }}>
               <Globe size={15} strokeWidth={1.85} style={{ color: 'var(--color-brand)' }} />
               完整 URL 地址
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => handleUrlTextChange(SAMPLE_URL)}
-                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
+                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Sparkles size={12} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
                 示例
@@ -73,7 +73,7 @@ export default function UrlParserPage() {
               <button
                 type="button"
                 onClick={() => handleCopy(urlInput, '已复制编码后 URL')}
-                className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
+                className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Copy size={12} strokeWidth={1.85} />
                 复制 URL
@@ -81,7 +81,7 @@ export default function UrlParserPage() {
               <button
                 type="button"
                 onClick={() => handleCopy(safeDecodeUriComponent(urlInput), '已复制解码可读 URL')}
-                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium"
+                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium whitespace-nowrap shrink-0"
               >
                 复制解码版
               </button>
@@ -158,12 +158,12 @@ export default function UrlParserPage() {
             {/* Editable Query Params Table (8 cols) */}
             <section className="lg:col-span-8 rounded-[10px] border overflow-hidden" style={cardStyle}>
               <div
-                className="h-[42px] px-4 border-b flex items-center justify-between gap-2"
+                className="min-h-[42px] px-3.5 sm:px-4 py-2 sm:py-0 sm:h-[42px] border-b flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
                 style={{ borderColor: 'var(--color-border-subtle)' }}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[13px] font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                    Query 参数（可视化编辑实时同步）
+                    Query 参数
                   </span>
                   <span
                     className="text-[11px] px-2 py-0.5 rounded-full font-mono-code"
@@ -175,7 +175,7 @@ export default function UrlParserPage() {
                     {activeParams.length}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     type="button"
                     onClick={() => {
@@ -184,7 +184,7 @@ export default function UrlParserPage() {
                       );
                       handleCopy(JSON.stringify(jsonObj, null, 2), '已复制参数 JSON');
                     }}
-                    className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium"
+                    className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium whitespace-nowrap shrink-0"
                   >
                     复制为 JSON
                   </button>
@@ -196,7 +196,7 @@ export default function UrlParserPage() {
                         { id: `qp-new-${Date.now()}`, key: '', value: '', enabled: true },
                       ])
                     }
-                    className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
+                    className="btn-primary h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Plus size={13} strokeWidth={2} />
                     添加参数
@@ -280,31 +280,31 @@ export default function UrlParserPage() {
         {/* Quick encodeURIComponent / decodeURIComponent Helper */}
         <section className="rounded-[10px] border overflow-hidden" style={cardStyle}>
           <div
-            className="h-[42px] px-4 border-b flex items-center justify-between gap-2"
+            className="min-h-[42px] px-3.5 sm:px-4 py-2 sm:py-0 sm:h-[42px] border-b flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
             style={{ borderColor: 'var(--color-border-subtle)' }}
           >
-            <span className="text-[13px] font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-              URL 编码 / 解码（encodeURIComponent）
+            <span className="text-[13px] font-semibold shrink-0" style={{ color: 'var(--color-text-primary)' }}>
+              URL 编解码（encodeURIComponent）
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setCodecText(encodeURIComponent(codecText))}
-                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium"
+                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium whitespace-nowrap shrink-0"
               >
-                编码 (Encode)
+                编码
               </button>
               <button
                 type="button"
                 onClick={() => setCodecText(safeDecodeUriComponent(codecText))}
-                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium"
+                className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium whitespace-nowrap shrink-0"
               >
-                解码 (Decode)
+                解码
               </button>
               <button
                 type="button"
                 onClick={() => handleCopy(codecText, '已复制编解码文本')}
-                className="btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] inline-flex items-center gap-1"
+                className="btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Copy size={12} strokeWidth={1.8} />
                 复制

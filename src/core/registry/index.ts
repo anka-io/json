@@ -59,6 +59,7 @@ const UrlParserPage = lazy(() => import('@/tools/url-parser'));
 const TextDiffPage = lazy(() => import('@/tools/text-diff'));
 const Base64CodecPage = lazy(() => import('@/tools/base64-codec'));
 const JwtDecoderPage = lazy(() => import('@/tools/jwt-decoder'));
+const PasswordGeneratorPage = lazy(() => import('@/tools/password-generator'));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   // JSON 工具
@@ -179,6 +180,18 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     keywords: ['base64', 'encode', 'decode', 'url-safe', '编码', '解码'],
     status: 'ready',
     component: Base64CodecPage,
+  },
+  {
+    id: 'password-generator',
+    name: '随机密码生成器',
+    shortName: '密码生成器',
+    description: 'Web Crypto 本地生成高强度密码、比特熵估算、排除易混淆字符与内存级临时记录',
+    category: 'crypto',
+    path: '/tools/password',
+    keywords: ['password', 'pwd', 'random', 'security', 'keygen', '密码', '随机密码', '强密码'],
+    status: 'ready',
+    badge: '新上线',
+    component: PasswordGeneratorPage,
   },
 
   // 文本工具
