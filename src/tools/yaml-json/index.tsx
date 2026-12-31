@@ -86,7 +86,7 @@ export default function YamlJsonPage() {
             role="tab"
             aria-selected={direction === 'yaml-to-json'}
             onClick={() => setDirection('yaml-to-json')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium transition-all"
+            className="h-[26px] px-2 sm:px-2.5 rounded-[5px] text-[11.5px] sm:text-[12px] font-medium whitespace-nowrap transition-all"
             style={{
               backgroundColor: direction === 'yaml-to-json' ? 'var(--color-bg-surface)' : 'transparent',
               color:
@@ -101,7 +101,7 @@ export default function YamlJsonPage() {
             role="tab"
             aria-selected={direction === 'json-to-yaml'}
             onClick={() => setDirection('json-to-yaml')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium transition-all"
+            className="h-[26px] px-2 sm:px-2.5 rounded-[5px] text-[11.5px] sm:text-[12px] font-medium whitespace-nowrap transition-all"
             style={{
               backgroundColor: direction === 'json-to-yaml' ? 'var(--color-bg-surface)' : 'transparent',
               color:

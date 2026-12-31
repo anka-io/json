@@ -114,8 +114,9 @@ export default function Base64CodecPage() {
             type="button"
             role="tab"
             aria-selected={mode === 'encode'}
+            title="文本 → Base64 编码"
             onClick={() => setMode('encode')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 transition-all"
+            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-all"
             style={{
               backgroundColor: mode === 'encode' ? 'var(--color-bg-surface)' : 'transparent',
               color: mode === 'encode' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
@@ -123,14 +124,15 @@ export default function Base64CodecPage() {
             }}
           >
             <Lock size={12} strokeWidth={1.8} />
-            <span>文本 → Base64</span>
+            <span>编码</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'decode'}
+            title="Base64 → 文本解码"
             onClick={() => setMode('decode')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 transition-all"
+            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-all"
             style={{
               backgroundColor: mode === 'decode' ? 'var(--color-bg-surface)' : 'transparent',
               color: mode === 'decode' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
@@ -138,7 +140,7 @@ export default function Base64CodecPage() {
             }}
           >
             <Unlock size={12} strokeWidth={1.8} />
-            <span>Base64 → 文本</span>
+            <span>解码</span>
           </button>
         </div>
 

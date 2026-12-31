@@ -520,8 +520,9 @@ export default function QrCodePage() {
             type="button"
             role="tab"
             aria-selected={toolMode === 'generate'}
+            title="生成二维码"
             onClick={() => setToolMode('generate')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 transition-all"
+            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-all"
             style={{
               backgroundColor:
                 toolMode === 'generate' ? 'var(--color-bg-surface)' : 'transparent',
@@ -533,14 +534,15 @@ export default function QrCodePage() {
             }}
           >
             <QrCode size={12} strokeWidth={1.85} />
-            <span>生成二维码</span>
+            <span>生成</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={toolMode === 'decode'}
+            title="识别二维码"
             onClick={() => setToolMode('decode')}
-            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 transition-all"
+            className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-all"
             style={{
               backgroundColor: toolMode === 'decode' ? 'var(--color-bg-surface)' : 'transparent',
               color:
@@ -551,7 +553,7 @@ export default function QrCodePage() {
             }}
           >
             <ScanLine size={12} strokeWidth={1.85} />
-            <span>识别二维码</span>
+            <span>识别</span>
           </button>
         </div>
 
