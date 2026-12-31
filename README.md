@@ -20,7 +20,7 @@
 | | **Hash / HMAC 哈希计算** (`/tools/hash`) | 零外部依赖计算 MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 / CRC32，支持 HMAC 签名、文件拖拽校验与哈希自动比对 |
 | | **AES 对称加解密** (`/tools/aes`) | Web Crypto 原生支持 AES-GCM（含 AAD）/ CBC / CTR（不含 ECB），提供 128/256-bit 原始密钥联调与 PBKDF2 自包含口令模式 |
 | **文本工具** | **文本差异对比** (`/tools/text-diff`) | 并排 / 合并双视图、忽略空白与大小写、增删行统计 |
-| | **正则表达式测试** (`/tools/regex`) | CodeMirror 实时双色高亮、编号/命名捕获组定位、查找替换预览、24+ 常用正则库、6 语言代码生成与交互式语法速查 |
+| | **正则表达式** (`/tools/regex`) | 顶部通栏正则输入（支持 `/pattern/flags` 粘贴识别）、CodeMirror 原地高亮、紧凑捕获组定位、查找替换与提取预览、24+ 常用正则库、6 语言代码生成 |
 | **网络工具** | **URL 参数解析与构造** (`/tools/url-parser`) | 协议/主机/路径/锚点拆解、Query 可视化增删改实时回写、URL 编解码 |
 | **图片工具** | **图片 ⇄ Base64 转换** (`/tools/image-base64`) | 拖拽/剪贴板 `Ctrl+V` 粘贴截图、导出 Data URL / `<img>` / CSS、反向预览下载 |
 | | **二维码生成与解析** (`/tools/qrcode`) | WiFi/名片/邮箱模板、自定义配色与中心 Logo、可编辑打印海报卡片、256–2048px SVG/PNG/JPEG 导出、终端字符预览与本地图片解码 |

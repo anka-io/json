@@ -3,12 +3,15 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeftToLine,
-  BookOpen,
   BookMarked,
+  BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Copy,
   Download,
+  FileOutput,
   ListChecks,
   Maximize2,
   Minimize2,
@@ -31,6 +34,7 @@ import {
   extractMatches,
   flagsToString,
   MAX_REGEX_MATCHES,
+  parsePastedRegexLiteral,
   REGEX_FLAG_LIST,
   SAMPLE_REGEX_PATTERN,
   SAMPLE_REGEX_TEXT,
@@ -56,16 +60,28 @@ import {
 } from './components/RegexTextEditor';
 
 type RightTab = 'matches' | 'replace' | 'presets' | 'code' | 'cheatsheet';
+type MatchSubView = 'cards' | 'extract';
 type ExtractFormat = 'lines' | 'comma' | 'json';
 
 const INITIAL_VISIBLE_MATCHES = 200;
+
+const QUICK_PRESET_IDS: Array<{ id: string; shortLabel: string }> = [
+  { id: 'email', shortLabel: '邮箱' },
+  { id: 'cn-mobile', shortLabel: '手机号' },
+  { id: 'cn-idcard', shortLabel: '身份证' },
+  { id: 'url', shortLabel: '网址 URL' },
+  { id: 'ipv4', shortLabel: 'IPv4' },
+  { id: 'chinese-chars', shortLabel: '中文' },
+  { id: 'date-ymd', shortLabel: '日期' },
+  { id: 'strong-password', shortLabel: '强密码' },
+];
 
 export default function RegexTesterPage() {
   const splitRatio = useAppStore((s) => s.splitRatio);
   const setSplitRatio = useAppStore((s) => s.setSplitRatio);
   const pushToast = useAppStore((s) => s.pushToast);
 
-  // Core regex state (pre-populated with realistic developer log example)
+  // Core regex state
   const [pattern, setPattern] = useState<string>(SAMPLE_REGEX_PATTERN);
   const [flags, setFlags] = useState<RegexFlags>(DEFAULT_REGEX_FLAGS);
   const [testText, setTestText] = useState<string>(SAMPLE_REGEX_TEXT);
@@ -74,6 +90,7 @@ export default function RegexTesterPage() {
 
   // UI & panel states
   const [rightTab, setRightTab] = useState<RightTab>('matches');
+  const [matchSubView, setMatchSubView] = useState<MatchSubView>('cards');
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(true);
   const [activeMatchIndex, setActiveMatchIndex] = useState<number | null>(null);
   const [scrollTarget, setScrollTarget] = useState<ScrollToMatchTarget | null>(null);
@@ -146,6 +163,15 @@ export default function RegexTesterPage() {
     [pattern, flags, replacement, codeLang, codeMode],
   );
 
+  const quickPresets = useMemo(
+    () =>
+      QUICK_PRESET_IDS.map((item) => {
+        const preset = REGEX_PRESETS.find((p) => p.id === item.id);
+        return preset ? { ...item, preset } : null;
+      }).filter((x): x is { id: string; shortLabel: string; preset: RegexPreset } => Boolean(x)),
+    [],
+  );
+
   const filteredPresets = useMemo(() => {
     const q = presetSearch.trim().toLowerCase();
     return REGEX_PRESETS.filter((p) => {
@@ -189,6 +215,30 @@ export default function RegexTesterPage() {
     setActiveMatchIndex(null);
   };
 
+  const handlePatternPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const isReplacingAll =
+      pattern.length === 0 ||
+      (input.selectionStart === 0 && input.selectionEnd === pattern.length);
+    if (!isReplacingAll) return;
+
+    const pasted = e.clipboardData.getData('text');
+    const parsed = parsePastedRegexLiteral(pasted);
+    if (!parsed) return;
+
+    e.preventDefault();
+    setPattern(parsed.pattern);
+    setFlags(parsed.flags);
+    setActiveMatchIndex(null);
+    setVisibleMatchCount(INITIAL_VISIBLE_MATCHES);
+    pushToast(
+      'info',
+      parsed.flagsStr
+        ? `已自动解析字面量并应用修饰符 ${parsed.flagsStr}`
+        : '已自动去除首尾斜杠解析正则字面量',
+    );
+  };
+
   const handleLoadSample = () => {
     setPattern(SAMPLE_REGEX_PATTERN);
     setFlags(DEFAULT_REGEX_FLAGS);
@@ -196,6 +246,7 @@ export default function RegexTesterPage() {
     setReplacement(SAMPLE_REPLACE_TEMPLATE);
     setActiveMatchIndex(null);
     setVisibleMatchCount(INITIAL_VISIBLE_MATCHES);
+    setRightTab('matches');
     pushToast('info', '已加载日志解析示例');
   };
 
@@ -203,6 +254,7 @@ export default function RegexTesterPage() {
     setPattern('');
     setTestText('');
     setActiveMatchIndex(null);
+    patternInputRef.current?.focus();
   };
 
   const handleFileUpload = (file: File) => {
@@ -222,7 +274,22 @@ export default function RegexTesterPage() {
     setScrollTarget((prev) => ({ start, end, seq: (prev?.seq ?? 0) + 1 }));
   };
 
-  const handleApplyPreset = (preset: RegexPreset, withSample: boolean) => {
+  const handleStepMatch = (delta: 1 | -1) => {
+    const count = evalResult.matches.length;
+    if (count === 0) return;
+    const nextIdx =
+      activeMatchIndex === null
+        ? delta === 1
+          ? 0
+          : count - 1
+        : (activeMatchIndex + delta + count) % count;
+    const target = evalResult.matches[nextIdx];
+    if (target) {
+      handleSelectMatch(target.matchIndex, target.start, target.end);
+    }
+  };
+
+  const handleApplyPreset = (preset: RegexPreset, withSample: boolean, switchToMatches = false) => {
     setPattern(preset.pattern);
     setFlags({ ...preset.flags });
     setActiveMatchIndex(null);
@@ -232,6 +299,9 @@ export default function RegexTesterPage() {
     }
     if (preset.sampleReplacement !== undefined) {
       setReplacement(preset.sampleReplacement);
+    }
+    if (switchToMatches) {
+      setRightTab('matches');
     }
     pushToast(
       'success',
@@ -310,8 +380,336 @@ export default function RegexTesterPage() {
   const headerGhostBtnClass =
     'btn-ghost-action h-7 px-2 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0';
 
+  const cardStyle = {
+    backgroundColor: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    boxShadow: 'var(--shadow-card)',
+  };
+
   /* ========================================================================
-   * LEFT PANE — Pattern Bar + Live Highlighted Test Text Editor
+   * TOP FULL-WIDTH REGEX COMMAND BAR CARD
+   * ======================================================================== */
+  const topCommandBar = (
+    <div className="shrink-0 px-2.5 pt-2.5 lg:px-[var(--canvas-padding)] lg:pt-[var(--canvas-padding)]">
+      <div className="rounded-[10px] border overflow-hidden" style={cardStyle}>
+        {/* Row 1: Full-width Pattern Input + Labeled Flags + Utility Actions */}
+        <div
+          className="px-3 py-2 flex flex-wrap lg:flex-nowrap items-center gap-2 border-b"
+          style={{ borderColor: 'var(--color-border-subtle)' }}
+        >
+          {/* Full-width Monospace Regex Input */}
+          <div
+            className="flex-1 min-w-[220px] h-[36px] px-3 rounded-[7px] border flex items-center gap-1.5 focus-within:border-[var(--color-brand)]"
+            style={{
+              backgroundColor: 'var(--color-bg-subtle)',
+              borderColor: hasSyntaxError ? 'var(--color-error)' : 'var(--color-border-default)',
+            }}
+          >
+            <span
+              className="font-mono-code text-[15px] font-semibold select-none shrink-0"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              /
+            </span>
+            <input
+              ref={patternInputRef}
+              type="text"
+              value={pattern}
+              onChange={(e) => {
+                setPattern(e.target.value);
+                setActiveMatchIndex(null);
+                setVisibleMatchCount(INITIAL_VISIBLE_MATCHES);
+              }}
+              onPaste={handlePatternPaste}
+              placeholder="输入正则表达式，或直接粘贴 /pattern/gim 自动识别修饰符..."
+              aria-label="正则表达式输入框"
+              spellCheck={false}
+              autoComplete="off"
+              className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono-code text-[13.5px]"
+              style={{ color: 'var(--color-text-primary)' }}
+            />
+            {pattern && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPattern('');
+                  setActiveMatchIndex(null);
+                  patternInputRef.current?.focus();
+                }}
+                aria-label="清空正则表达式"
+                title="清空正则表达式"
+                className="shrink-0 p-1 rounded-[4px] hover:bg-[var(--color-bg-hover)]"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                <X size={13} strokeWidth={2} />
+              </button>
+            )}
+            <span
+              className="font-mono-code text-[15px] font-semibold select-none shrink-0"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              /
+            </span>
+            <span
+              className="font-mono-code text-[13px] font-semibold select-none shrink-0 min-w-[14px]"
+              style={{ color: 'var(--color-brand)' }}
+            >
+              {flagsStr}
+            </span>
+          </div>
+
+          {/* Flags Toggle Group + Copy Literal + Sample/Clear */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
+            <div
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-[7px] border"
+              style={{
+                backgroundColor: 'var(--color-bg-subtle)',
+                borderColor: 'var(--color-border-subtle)',
+              }}
+              role="group"
+              aria-label="正则表达式修饰符"
+            >
+              {REGEX_FLAG_LIST.map((f) => {
+                const active = flags[f.key];
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    aria-pressed={active}
+                    title={`${f.label} (${f.title}) — ${f.desc}`}
+                    onClick={() => toggleFlag(f.key)}
+                    className="h-[28px] px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+                    style={{
+                      backgroundColor: active ? 'var(--color-brand-subtle)' : 'transparent',
+                      color: active ? 'var(--color-brand)' : 'var(--color-text-muted)',
+                      boxShadow: active ? 'inset 0 0 0 1px var(--color-brand-border)' : 'none',
+                    }}
+                  >
+                    <span className="font-mono-code font-semibold">{f.label}</span>
+                    <span className="hidden xl:inline text-[11.5px]">{f.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleCopy(regexLiteral, `已复制 ${regexLiteral}`, 'literal')}
+              disabled={!pattern}
+              title="复制完整正则字面量 /pattern/flags"
+              aria-label="复制完整正则字面量"
+              className="btn-surface h-[32px] px-2.5 rounded-[7px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+            >
+              {copiedKey === 'literal' ? (
+                <Check size={13} strokeWidth={2} style={{ color: 'var(--color-success)' }} />
+              ) : (
+                <Copy size={13} strokeWidth={1.8} />
+              )}
+              <span className="hidden sm:inline">复制</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLoadSample}
+              className="btn-surface h-[32px] px-2.5 rounded-[7px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+              title="恢复默认日志解析示例"
+            >
+              <Sparkles size={13} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
+              <span>示例</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClearAll}
+              disabled={!pattern && !testText}
+              className="btn-ghost-action h-[32px] px-2 rounded-[7px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+              title="清空正则与测试文本"
+              aria-label="清空正则与测试文本"
+            >
+              <Trash2 size={13} strokeWidth={1.8} />
+              <span className="hidden md:inline">清空</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Quick Preset Chips + Live Match Count & Match Stepper */}
+        <div
+          className="h-[36px] px-3 flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+        >
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
+            <span
+              className="text-[11.5px] font-medium shrink-0 select-none"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              常用：
+            </span>
+            {quickPresets.map(({ id, shortLabel, preset }) => {
+              const active = pattern === preset.pattern;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset, true, true)}
+                  title={`${preset.name}：${preset.description}`}
+                  className="h-[24px] px-2 rounded-[5px] text-[11.5px] font-medium border shrink-0 whitespace-nowrap"
+                  style={{
+                    backgroundColor: active
+                      ? 'var(--color-brand-subtle)'
+                      : 'var(--color-bg-surface)',
+                    borderColor: active
+                      ? 'var(--color-brand-border)'
+                      : 'var(--color-border-subtle)',
+                    color: active ? 'var(--color-brand)' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {shortLabel}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setRightTab('presets')}
+              className="h-[24px] px-2 rounded-[5px] text-[11.5px] font-medium shrink-0 whitespace-nowrap hover:bg-[var(--color-bg-hover)]"
+              style={{ color: 'var(--color-brand)' }}
+            >
+              全部 {REGEX_PRESETS.length} 项 →
+            </button>
+          </div>
+
+          {/* Right: Live Status Pill + Match Stepper */}
+          <div className="flex items-center gap-1.5 shrink-0 tabular-nums-only">
+            {evalResult.status === 'empty_pattern' ? (
+              <span
+                className="text-[11.5px] px-2 py-0.5 rounded-full font-medium"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                待输入正则
+              </span>
+            ) : hasSyntaxError ? (
+              <span
+                className="text-[11.5px] px-2 py-0.5 rounded-full font-medium"
+                style={{
+                  backgroundColor: 'var(--color-error-bg)',
+                  color: 'var(--color-error)',
+                }}
+              >
+                语法错误
+              </span>
+            ) : matchCount > 0 ? (
+              <>
+                <span
+                  className="inline-flex items-center gap-1.5 text-[11.5px] px-2 py-0.5 rounded-full font-medium"
+                  style={{
+                    backgroundColor: 'var(--color-success-bg)',
+                    color: 'var(--color-success)',
+                  }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--color-success)' }}
+                  />
+                  <span>
+                    {activeMatchIndex !== null ? `${activeMatchIndex + 1} / ` : ''}
+                    {matchCount}
+                    {evalResult.truncated ? '+' : ''} 处匹配
+                  </span>
+                  <span className="hidden sm:inline opacity-75">
+                    · {evalResult.durationMs.toFixed(1)} ms
+                  </span>
+                </span>
+
+                <div className="hidden sm:inline-flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleStepMatch(-1)}
+                    title="定位上一处匹配"
+                    aria-label="定位上一处匹配"
+                    className="btn-surface w-[24px] h-[24px] rounded-[5px] inline-flex items-center justify-center"
+                  >
+                    <ChevronUp size={13} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStepMatch(1)}
+                    title="定位下一处匹配"
+                    aria-label="定位下一处匹配"
+                    className="btn-surface w-[24px] h-[24px] rounded-[5px] inline-flex items-center justify-center"
+                  >
+                    <ChevronDown size={13} strokeWidth={2} />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <span
+                className="text-[11.5px] px-2 py-0.5 rounded-full font-medium"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                无匹配
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Conditional Diagnostics Banner */}
+        {hasSyntaxError && evalResult.error && (
+          <div
+            className="px-3 py-1.5 border-t flex items-start gap-2 text-[12px]"
+            style={{
+              backgroundColor: 'var(--color-error-bg)',
+              borderColor: 'var(--color-error-border)',
+              color: 'var(--color-error)',
+            }}
+          >
+            <AlertCircle size={14} strokeWidth={1.9} className="shrink-0 mt-0.5" />
+            <span className="font-mono-code [overflow-wrap:anywhere] leading-snug">
+              {evalResult.error}
+            </span>
+          </div>
+        )}
+
+        {!hasSyntaxError && evalResult.redosWarning && (
+          <div
+            className="px-3 py-1.5 border-t flex items-start gap-2 text-[12px]"
+            style={{
+              backgroundColor: 'var(--color-warning-bg)',
+              borderColor: 'var(--color-border-subtle)',
+              color: 'var(--color-warning)',
+            }}
+          >
+            <AlertTriangle size={14} strokeWidth={1.9} className="shrink-0 mt-0.5" />
+            <span className="leading-snug">{evalResult.redosWarning}</span>
+          </div>
+        )}
+
+        {!hasSyntaxError && evalResult.truncated && (
+          <div
+            className="px-3 py-1.5 border-t flex items-center gap-2 text-[12px]"
+            style={{
+              backgroundColor: 'var(--color-info-bg)',
+              borderColor: 'var(--color-border-subtle)',
+              color: 'var(--color-info)',
+            }}
+          >
+            <AlertCircle size={13} strokeWidth={1.9} className="shrink-0" />
+            <span>
+              匹配结果已达安全上限（{MAX_REGEX_MATCHES} 条），仅高亮与展示前 {MAX_REGEX_MATCHES}{' '}
+              项。
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  /* ========================================================================
+   * LEFT PANE — Focused Test Text Editor with Live Highlight
    * ======================================================================== */
   const leftPane = (
     <div
@@ -328,286 +726,23 @@ export default function RegexTesterPage() {
         if (file) handleFileUpload(file);
       }}
     >
-      {/* Left Header (44px) */}
+      {/* Left Header (40px) */}
       <div
-        className="shrink-0 h-[44px] px-3.5 border-b flex items-center justify-between gap-2"
+        className="shrink-0 h-[40px] px-3.5 border-b flex items-center justify-between gap-2"
         style={{
           backgroundColor: 'var(--color-bg-surface)',
           borderColor: 'var(--color-border-subtle)',
         }}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <span
             className="text-[13px] font-semibold tracking-tight shrink-0"
             style={{ color: 'var(--color-text-primary)' }}
           >
-            正则表达式
-          </span>
-
-          {evalResult.status === 'empty_pattern' ? (
-            <span
-              className="text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0"
-              style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                color: 'var(--color-text-muted)',
-              }}
-            >
-              待输入
-            </span>
-          ) : hasSyntaxError ? (
-            <span
-              className="text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0"
-              style={{
-                backgroundColor: 'var(--color-error-bg)',
-                color: 'var(--color-error)',
-              }}
-            >
-              语法错误
-            </span>
-          ) : matchCount > 0 ? (
-            <span
-              className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 tabular-nums-only"
-              style={{
-                backgroundColor: 'var(--color-success-bg)',
-                color: 'var(--color-success)',
-              }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--color-success)' }}
-              />
-              {matchCount}
-              {evalResult.truncated ? '+' : ''} 处匹配
-            </span>
-          ) : (
-            <span
-              className="text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0"
-              style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                color: 'var(--color-text-muted)',
-              }}
-            >
-              无匹配
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".txt,.log,.csv,.json,.md,.xml,.html,.yml,.yaml"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFileUpload(file);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="btn-surface h-7 px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
-            title="加载日志解析示例"
-          >
-            <Sparkles size={13} strokeWidth={1.8} style={{ color: 'var(--color-brand)' }} />
-            <span>示例</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={headerGhostBtnClass}
-            title="导入本地文本文件"
-            aria-label="导入本地文本文件"
-          >
-            <Upload size={13} strokeWidth={1.8} />
-            <span className="hidden sm:inline">导入</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleClearAll}
-            disabled={!pattern && !testText}
-            className={`${headerGhostBtnClass} disabled:opacity-40`}
-            title="清空正则与测试文本"
-            aria-label="清空正则与测试文本"
-          >
-            <Trash2 size={13} strokeWidth={1.8} />
-            <span className="hidden sm:inline">清空</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Regex Pattern Input & Flags Bar */}
-      <div
-        className="shrink-0 px-3 py-2 border-b flex flex-wrap sm:flex-nowrap items-center gap-2"
-        style={{
-          backgroundColor: 'var(--color-bg-surface)',
-          borderColor: 'var(--color-border-subtle)',
-        }}
-      >
-        <div
-          className="flex-1 min-w-[200px] h-[34px] px-2.5 rounded-[7px] border flex items-center gap-1.5 transition-colors focus-within:border-[var(--color-brand)]"
-          style={{
-            backgroundColor: 'var(--color-bg-subtle)',
-            borderColor: hasSyntaxError ? 'var(--color-error)' : 'var(--color-border-default)',
-          }}
-        >
-          <span
-            className="font-mono-code text-[14px] font-semibold select-none shrink-0"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            /
-          </span>
-          <input
-            ref={patternInputRef}
-            type="text"
-            value={pattern}
-            onChange={(e) => {
-              setPattern(e.target.value);
-              setActiveMatchIndex(null);
-              setVisibleMatchCount(INITIAL_VISIBLE_MATCHES);
-            }}
-            placeholder="输入正则表达式，如 (?<email>[\w.-]+@[\w.-]+)"
-            aria-label="正则表达式输入框"
-            spellCheck={false}
-            autoComplete="off"
-            className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono-code text-[13px]"
-            style={{ color: 'var(--color-text-primary)' }}
-          />
-          {pattern && (
-            <button
-              type="button"
-              onClick={() => {
-                setPattern('');
-                setActiveMatchIndex(null);
-                patternInputRef.current?.focus();
-              }}
-              aria-label="清空正则表达式"
-              title="清空正则表达式"
-              className="shrink-0 p-0.5 rounded-[4px] hover:bg-[var(--color-bg-hover)]"
-              style={{ color: 'var(--color-text-muted)' }}
-            >
-              <X size={13} strokeWidth={2} />
-            </button>
-          )}
-          <span
-            className="font-mono-code text-[14px] font-semibold select-none shrink-0"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            /
-          </span>
-        </div>
-
-        {/* Flags Toggle Group + Copy Literal */}
-        <div className="flex items-center gap-1 shrink-0">
-          <div
-            className="inline-flex items-center gap-0.5 p-0.5 rounded-[7px] border"
-            style={{
-              backgroundColor: 'var(--color-bg-subtle)',
-              borderColor: 'var(--color-border-subtle)',
-            }}
-            role="group"
-            aria-label="正则表达式修饰符"
-          >
-            {REGEX_FLAG_LIST.map((f) => {
-              const active = flags[f.key];
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={active}
-                  title={`${f.title} — ${f.desc}`}
-                  onClick={() => toggleFlag(f.key)}
-                  className="h-[26px] w-[26px] rounded-[5px] font-mono-code text-[12px] font-semibold transition-colors inline-flex items-center justify-center"
-                  style={{
-                    backgroundColor: active ? 'var(--color-brand-subtle)' : 'transparent',
-                    color: active ? 'var(--color-brand)' : 'var(--color-text-muted)',
-                    boxShadow: active ? 'inset 0 0 0 1px var(--color-brand-border)' : 'none',
-                  }}
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleCopy(regexLiteral, `已复制 ${regexLiteral}`, 'literal')}
-            disabled={!pattern}
-            title="复制完整正则字面量 /pattern/flags"
-            aria-label="复制完整正则字面量"
-            className="btn-surface h-[30px] w-[30px] rounded-[7px] inline-flex items-center justify-center shrink-0 disabled:opacity-40"
-          >
-            {copiedKey === 'literal' ? (
-              <Check size={14} strokeWidth={2} style={{ color: 'var(--color-success)' }} />
-            ) : (
-              <Copy size={14} strokeWidth={1.8} />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Inline Diagnostics (Syntax Error / ReDoS Warning / Truncation Notice) */}
-      {hasSyntaxError && evalResult.error && (
-        <div
-          className="shrink-0 px-3 py-2 border-b flex items-start gap-2 text-[12px]"
-          style={{
-            backgroundColor: 'var(--color-error-bg)',
-            borderColor: 'var(--color-error-border)',
-            color: 'var(--color-error)',
-          }}
-        >
-          <AlertCircle size={14} strokeWidth={1.9} className="shrink-0 mt-0.5" />
-          <span className="font-mono-code break-all leading-snug">{evalResult.error}</span>
-        </div>
-      )}
-
-      {!hasSyntaxError && evalResult.redosWarning && (
-        <div
-          className="shrink-0 px-3 py-1.5 border-b flex items-start gap-2 text-[12px]"
-          style={{
-            backgroundColor: 'var(--color-warning-bg)',
-            borderColor: 'var(--color-border-subtle)',
-            color: 'var(--color-warning)',
-          }}
-        >
-          <AlertTriangle size={14} strokeWidth={1.9} className="shrink-0 mt-0.5" />
-          <span className="leading-snug">{evalResult.redosWarning}</span>
-        </div>
-      )}
-
-      {!hasSyntaxError && evalResult.truncated && (
-        <div
-          className="shrink-0 px-3 py-1.5 border-b flex items-center gap-2 text-[12px]"
-          style={{
-            backgroundColor: 'var(--color-info-bg)',
-            borderColor: 'var(--color-border-subtle)',
-            color: 'var(--color-info)',
-          }}
-        >
-          <AlertCircle size={13} strokeWidth={1.9} className="shrink-0" />
-          <span>匹配结果已达安全上限（{MAX_REGEX_MATCHES} 条），仅高亮与展示前 {MAX_REGEX_MATCHES} 项。</span>
-        </div>
-      )}
-
-      {/* Left Sub-bar (36px) */}
-      <div
-        className="shrink-0 h-[36px] px-3 border-b flex items-center justify-between gap-2 overflow-x-auto no-scrollbar"
-        style={{
-          backgroundColor: 'var(--color-bg-subtle)',
-          borderColor: 'var(--color-border-subtle)',
-        }}
-      >
-        <div className="flex items-center gap-3 shrink-0">
-          <span
-            className="text-[12px] font-medium"
-            style={{ color: 'var(--color-text-secondary)' }}
-          >
             测试文本
           </span>
           <label
-            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium cursor-pointer select-none"
+            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium cursor-pointer select-none shrink-0"
             title="在编辑器中实时双色高亮所有匹配区间"
           >
             <button
@@ -631,32 +766,46 @@ export default function RegexTesterPage() {
           </label>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {matchCount > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                handleCopy(
-                  extractMatches(evalResult.matches, { format: 'lines' }),
-                  `已复制 ${matchCount} 条匹配文本`,
-                  'quick-matches',
-                )
-              }
-              className="btn-ghost-action h-[26px] px-2 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
-              title="按行复制全部匹配内容"
-            >
-              {copiedKey === 'quick-matches' ? (
-                <Check size={12} strokeWidth={2} style={{ color: 'var(--color-success)' }} />
-              ) : (
-                <Copy size={12} strokeWidth={1.8} />
-              )}
-              <span>复制全部匹配</span>
-            </button>
-          )}
+        <div className="flex items-center gap-1 shrink-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".txt,.log,.csv,.json,.md,.xml,.html,.yml,.yaml"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFileUpload(file);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className={headerGhostBtnClass}
+            title="导入本地文本文件"
+            aria-label="导入本地文本文件"
+          >
+            <Upload size={13} strokeWidth={1.8} />
+            <span>导入</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTestText('');
+              setActiveMatchIndex(null);
+            }}
+            disabled={!testText}
+            className={`${headerGhostBtnClass} disabled:opacity-40`}
+            title="清空测试文本"
+            aria-label="清空测试文本"
+          >
+            <Trash2 size={13} strokeWidth={1.8} />
+            <span className="hidden sm:inline">清空</span>
+          </button>
         </div>
       </div>
 
-      {/* Left CodeMirror Live-Highlight Body */}
+      {/* Left CodeMirror Body */}
       <div className="flex-1 min-h-0 relative overflow-hidden">
         <RegexTextEditor
           value={testText}
@@ -703,17 +852,13 @@ export default function RegexTesterPage() {
           <span>{lineCount} 行</span>
           <span className="hidden sm:inline">{formatBytes(byteSize)}</span>
         </div>
-        <span className="shrink-0">
-          {evalResult.status === 'ready'
-            ? `${evalResult.durationMs.toFixed(1)} ms · ECMAScript`
-            : '纯本地正则引擎'}
-        </span>
+        <span className="shrink-0 hidden sm:inline">支持拖拽 .txt / .log / .csv 导入</span>
       </div>
     </div>
   );
 
   /* ========================================================================
-   * RIGHT PANE — 5-Tab Workspace (Matches / Replace / Presets / Code / Cheat)
+   * RIGHT PANE — 5-Tab Analysis & Tools Card
    * ======================================================================== */
   const rightTabs: Array<{
     id: RightTab;
@@ -723,7 +868,7 @@ export default function RegexTesterPage() {
   }> = [
     {
       id: 'matches',
-      label: '匹配明细',
+      label: '匹配结果',
       icon: ListChecks,
       badge: matchCount > 0 ? `${matchCount}${evalResult.truncated ? '+' : ''}` : undefined,
     },
@@ -748,9 +893,9 @@ export default function RegexTesterPage() {
 
   const rightPane = (
     <div className="h-full w-full flex flex-col min-h-0">
-      {/* Right Header (44px) — Tab Switcher + Fullscreen */}
+      {/* Right Header (40px) — Tab Switcher + Fullscreen */}
       <div
-        className="shrink-0 h-[44px] px-3 border-b flex items-center justify-between gap-2"
+        className="shrink-0 h-[40px] px-3 border-b flex items-center justify-between gap-2"
         style={{
           backgroundColor: 'var(--color-bg-surface)',
           borderColor: 'var(--color-border-subtle)',
@@ -772,7 +917,7 @@ export default function RegexTesterPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setRightTab(tab.id)}
-                className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
+                className="h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
                 style={{
                   backgroundColor: active ? 'var(--color-bg-surface)' : 'transparent',
                   color: active ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
@@ -819,19 +964,64 @@ export default function RegexTesterPage() {
       </div>
 
       {/* ====================================================================
-       * TAB 1: MATCH DETAILS
+       * TAB 1: MATCH DETAILS + LIVE EXTRACT PREVIEW
        * ==================================================================== */}
       {rightTab === 'matches' && (
         <>
-          {/* Extract Action Sub-bar (36px) */}
           <div
-            className="shrink-0 h-[36px] px-3 border-b flex items-center justify-between gap-2 overflow-x-auto no-scrollbar"
+            className="shrink-0 min-h-[36px] py-1.5 sm:py-0 sm:h-[36px] px-3 border-b flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
             style={{
               backgroundColor: 'var(--color-bg-subtle)',
               borderColor: 'var(--color-border-subtle)',
             }}
           >
-            <div className="flex items-center gap-2 shrink-0 text-[12px]">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap text-[12px]">
+              {/* Sub-view Switch: Cards vs Live Extract Preview */}
+              <div
+                className="inline-flex items-center p-0.5 rounded-[6px] shrink-0"
+                style={{ backgroundColor: 'var(--color-bg-control)' }}
+                role="tablist"
+                aria-label="匹配结果视图"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={matchSubView === 'cards'}
+                  onClick={() => setMatchSubView('cards')}
+                  className="h-[22px] px-2 rounded-[4px] text-[11.5px] font-medium inline-flex items-center gap-1"
+                  style={{
+                    backgroundColor:
+                      matchSubView === 'cards' ? 'var(--color-bg-surface)' : 'transparent',
+                    color:
+                      matchSubView === 'cards'
+                        ? 'var(--color-text-primary)'
+                        : 'var(--color-text-secondary)',
+                    boxShadow: matchSubView === 'cards' ? 'var(--shadow-sm)' : 'none',
+                  }}
+                >
+                  <span>明细</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={matchSubView === 'extract'}
+                  onClick={() => setMatchSubView('extract')}
+                  className="h-[22px] px-2 rounded-[4px] text-[11.5px] font-medium inline-flex items-center gap-1"
+                  style={{
+                    backgroundColor:
+                      matchSubView === 'extract' ? 'var(--color-bg-surface)' : 'transparent',
+                    color:
+                      matchSubView === 'extract'
+                        ? 'var(--color-text-primary)'
+                        : 'var(--color-text-secondary)',
+                    boxShadow: matchSubView === 'extract' ? 'var(--shadow-sm)' : 'none',
+                  }}
+                >
+                  <FileOutput size={11.5} strokeWidth={1.8} />
+                  <span>提取预览</span>
+                </button>
+              </div>
+
               <select
                 value={effectiveGroupIndex}
                 onChange={(e) => setExtractGroupIndex(Number(e.target.value))}
@@ -866,9 +1056,9 @@ export default function RegexTesterPage() {
                   color: 'var(--color-text-primary)',
                 }}
               >
-                <option value="lines">逐行文本</option>
-                <option value="comma">逗号分隔</option>
-                <option value="json">JSON 数组</option>
+                <option value="lines">逐行</option>
+                <option value="comma">逗号</option>
+                <option value="json">JSON</option>
               </select>
 
               <label className="inline-flex items-center gap-1 cursor-pointer select-none text-[11.5px]">
@@ -925,13 +1115,13 @@ export default function RegexTesterPage() {
                   className="text-[14px] font-semibold m-0"
                   style={{ color: 'var(--color-text-primary)' }}
                 >
-                  输入正则表达式开始实时测试
+                  在顶部输入正则表达式，或点击常用预设一键开始
                 </p>
                 <p
-                  className="text-[12px] mt-1.5 mb-4 max-w-[340px] leading-relaxed"
+                  className="text-[12px] mt-1.5 mb-4 max-w-[360px] leading-relaxed"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  支持双色原地高亮、编号与命名捕获组拆解、正则替换预览、常用预设库及 6 语言代码生成。
+                  支持直接粘贴 /pattern/flags 自动解析修饰符，实时查看双色高亮、捕获组拆解、文本替换与多语言代码。
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -976,7 +1166,7 @@ export default function RegexTesterPage() {
                         正则表达式语法错误
                       </h3>
                       <p
-                        className="font-mono-code text-[12px] mt-1.5 mb-2 break-all"
+                        className="font-mono-code text-[12px] mt-1.5 mb-2 [overflow-wrap:anywhere]"
                         style={{ color: 'var(--color-text-primary)' }}
                       >
                         {evalResult.error}
@@ -1003,11 +1193,19 @@ export default function RegexTesterPage() {
                   className="text-[12px] mt-1.5 max-w-[340px]"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  可以检查大小写修饰符（i）、多行模式（m）或点击「常用正则」切换参考表达式。
+                  可以尝试开启忽略大小写（i）、多行（m）修饰符，或点击上方常用预设直接体验。
                 </p>
               </div>
+            ) : matchSubView === 'extract' ? (
+              <div className="h-full w-full overflow-hidden">
+                <CodeEditor
+                  value={extractedOutput}
+                  language={extractFormat === 'json' ? 'json' : 'plain'}
+                  readOnly={true}
+                />
+              </div>
             ) : (
-              <div className="p-3 flex flex-col gap-2">
+              <div className="p-2.5 flex flex-col gap-1.5">
                 {displayedMatches.map((m) => {
                   const isActive = activeMatchIndex === m.matchIndex;
                   const stripeColor =
@@ -1026,7 +1224,7 @@ export default function RegexTesterPage() {
                           handleSelectMatch(m.matchIndex, m.start, m.end);
                         }
                       }}
-                      className="rounded-[8px] border p-2.5 transition-colors cursor-pointer"
+                      className="rounded-[8px] border px-2.5 py-2 cursor-pointer"
                       style={{
                         backgroundColor: isActive
                           ? 'var(--color-brand-subtle)'
@@ -1036,8 +1234,8 @@ export default function RegexTesterPage() {
                           : 'var(--color-border-subtle)',
                       }}
                     >
-                      {/* Match Card Header */}
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                      {/* Compact Header + Value */}
+                      <div className="flex items-center justify-between gap-2 mb-1">
                         <div className="flex items-center gap-2 min-w-0 flex-wrap">
                           <span
                             className="inline-flex items-center gap-1 text-[11px] font-mono-code font-semibold px-1.5 py-0.5 rounded-[4px] tabular-nums-only"
@@ -1056,7 +1254,7 @@ export default function RegexTesterPage() {
                             className="text-[11px] font-mono-code tabular-nums-only"
                             style={{ color: 'var(--color-text-muted)' }}
                           >
-                            位置 [{m.start}, {m.end}) · 行 {m.line}:{m.col}
+                            行 {m.line}:{m.col} · [{m.start}, {m.end})
                           </span>
                           {m.isZeroLength && (
                             <span
@@ -1066,7 +1264,7 @@ export default function RegexTesterPage() {
                                 color: 'var(--color-info)',
                               }}
                             >
-                              零宽匹配
+                              零宽
                             </span>
                           )}
                         </div>
@@ -1086,9 +1284,8 @@ export default function RegexTesterPage() {
                         </button>
                       </div>
 
-                      {/* Matched Value */}
                       <pre
-                        className="m-0 font-mono-code text-[12.5px] leading-relaxed px-2.5 py-1.5 rounded-[6px] border whitespace-pre-wrap break-all"
+                        className="m-0 font-mono-code text-[12.5px] leading-snug px-2 py-1 rounded-[5px] border whitespace-pre-wrap [overflow-wrap:anywhere]"
                         style={{
                           backgroundColor: 'var(--color-bg-subtle)',
                           borderColor: 'var(--color-border-subtle)',
@@ -1101,75 +1298,61 @@ export default function RegexTesterPage() {
                         {m.isZeroLength ? '(空字符串 / 零宽位置)' : m.text}
                       </pre>
 
-                      {/* Capture Groups */}
+                      {/* Compact Flex-Wrap Clickable Capture Group Pills */}
                       {m.groups.length > 0 && (
-                        <div
-                          className="mt-2 pt-2 border-t flex flex-col gap-1"
-                          style={{ borderColor: 'var(--color-border-subtle)' }}
-                        >
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {m.groups.map((g) => (
-                            <div
+                            <button
                               key={g.index}
-                              className="flex items-start justify-between gap-2 text-[12px] py-0.5"
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (g.value === undefined) return;
+                                handleCopy(
+                                  g.value,
+                                  `已复制分组 ${g.name ?? `$${g.index}`}: ${g.value}`,
+                                );
+                              }}
+                              disabled={g.value === undefined}
+                              title={
+                                g.value === undefined
+                                  ? '未参与匹配'
+                                  : `点击复制分组 ${g.name ?? `$${g.index}`}`
+                              }
+                              className="inline-flex items-center gap-1 max-w-full px-1.5 py-0.5 rounded-[5px] border text-[11.5px] hover:border-[var(--color-brand)] disabled:opacity-60 disabled:cursor-default"
+                              style={{
+                                backgroundColor: 'var(--color-bg-subtle)',
+                                borderColor: 'var(--color-border-subtle)',
+                              }}
                             >
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span
-                                  className="font-mono-code text-[11px] px-1.5 py-0.5 rounded-[4px] font-medium tabular-nums-only"
-                                  style={{
-                                    backgroundColor: 'var(--color-bg-control)',
-                                    color: 'var(--color-text-secondary)',
-                                  }}
-                                >
-                                  ${g.index}
-                                </span>
-                                {g.name && (
-                                  <span
-                                    className="font-mono-code text-[11px] px-1.5 py-0.5 rounded-[4px] font-medium"
-                                    style={{
-                                      backgroundColor: 'var(--color-brand-subtle)',
-                                      color: 'var(--color-brand)',
-                                    }}
-                                  >
-                                    {g.name}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
-                                <code
-                                  className="font-mono-code text-[12px] break-all"
-                                  style={{
-                                    color:
-                                      g.value === undefined
-                                        ? 'var(--color-text-muted)'
-                                        : 'var(--color-text-primary)',
-                                    fontStyle: g.value === undefined ? 'italic' : 'normal',
-                                  }}
-                                >
-                                  {g.value === undefined
-                                    ? 'undefined (未参与匹配)'
-                                    : g.value === ''
-                                      ? '"" (空串)'
-                                      : g.value}
-                                </code>
-                                {g.value !== undefined && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleCopy(
-                                        g.value ?? '',
-                                        `已复制分组 ${g.name ?? `$${g.index}`}`,
-                                      );
-                                    }}
-                                    className="btn-ghost-action w-6 h-6 rounded-[4px] inline-flex items-center justify-center shrink-0"
-                                    title="复制该分组值"
-                                    aria-label={`复制分组 ${g.name ?? g.index}`}
-                                  >
-                                    <Copy size={11} strokeWidth={1.8} />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
+                              <span
+                                className="font-mono-code text-[10.5px] font-semibold shrink-0"
+                                style={{
+                                  color: g.name
+                                    ? 'var(--color-brand)'
+                                    : 'var(--color-text-muted)',
+                                }}
+                              >
+                                {g.name ? `${g.name}` : `$${g.index}`}
+                              </span>
+                              <span style={{ color: 'var(--color-border-strong)' }}>:</span>
+                              <span
+                                className="font-mono-code text-[11.5px] truncate max-w-[260px]"
+                                style={{
+                                  color:
+                                    g.value === undefined
+                                      ? 'var(--color-text-muted)'
+                                      : 'var(--color-text-primary)',
+                                  fontStyle: g.value === undefined ? 'italic' : 'normal',
+                                }}
+                              >
+                                {g.value === undefined
+                                  ? 'undefined'
+                                  : g.value === ''
+                                    ? '""'
+                                    : g.value}
+                              </span>
+                            </button>
                           ))}
                         </div>
                       )}
@@ -1198,7 +1381,7 @@ export default function RegexTesterPage() {
       {rightTab === 'replace' && (
         <>
           <div
-            className="shrink-0 px-3 py-2.5 border-b flex flex-col gap-2"
+            className="shrink-0 px-3 py-2 border-b flex flex-col gap-2"
             style={{
               backgroundColor: 'var(--color-bg-subtle)',
               borderColor: 'var(--color-border-subtle)',
@@ -1206,7 +1389,7 @@ export default function RegexTesterPage() {
           >
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <div
-                className="flex-1 min-w-[180px] h-[32px] px-2.5 rounded-[7px] border flex items-center gap-1.5 transition-colors focus-within:border-[var(--color-brand)]"
+                className="flex-1 min-w-[180px] h-[32px] px-2.5 rounded-[7px] border flex items-center gap-1.5 focus-within:border-[var(--color-brand)]"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
                   borderColor: 'var(--color-border-default)',
@@ -1300,7 +1483,7 @@ export default function RegexTesterPage() {
                       )
                     }
                     title={`点击插入：${chip.title}`}
-                    className="h-[22px] px-1.5 rounded-[5px] border font-mono-code text-[11px] font-medium transition-colors hover:border-[var(--color-brand)]"
+                    className="h-[22px] px-1.5 rounded-[5px] border font-mono-code text-[11px] font-medium hover:border-[var(--color-brand)]"
                     style={{
                       backgroundColor: 'var(--color-bg-surface)',
                       borderColor: 'var(--color-border-subtle)',
@@ -1394,7 +1577,7 @@ export default function RegexTesterPage() {
                     key={cat.id}
                     type="button"
                     onClick={() => setPresetCategory(cat.id)}
-                    className="h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border transition-colors shrink-0"
+                    className="h-[24px] px-2.5 rounded-full text-[11.5px] font-medium border shrink-0"
                     style={{
                       backgroundColor: active
                         ? 'var(--color-brand-subtle)'
@@ -1412,7 +1595,7 @@ export default function RegexTesterPage() {
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-auto p-3 flex flex-col gap-2">
+          <div className="flex-1 min-h-0 overflow-auto p-2.5 flex flex-col gap-2">
             {filteredPresets.length === 0 ? (
               <div
                 className="py-12 text-center text-[13px]"
@@ -1427,7 +1610,7 @@ export default function RegexTesterPage() {
                 return (
                   <div
                     key={preset.id}
-                    className="rounded-[8px] border p-3 transition-colors"
+                    className="rounded-[8px] border p-2.5"
                     style={{
                       backgroundColor: isCurrent
                         ? 'var(--color-brand-subtle)'
@@ -1456,17 +1639,17 @@ export default function RegexTesterPage() {
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleApplyPreset(preset, false)}
+                          onClick={() => handleApplyPreset(preset, false, false)}
                           className="btn-surface h-6 px-2 rounded-[5px] text-[11px] font-medium"
-                          title="仅填入正则表达式与修饰符"
+                          title="保留当前测试文本，仅填入正则表达式与修饰符"
                         >
-                          填入正则
+                          仅填正则
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleApplyPreset(preset, true)}
+                          onClick={() => handleApplyPreset(preset, true, true)}
                           className="btn-primary h-6 px-2 rounded-[5px] text-[11px] font-medium"
-                          title="填入正则并载入配套测试样本"
+                          title="填入正则与配套示例文本，并切至匹配结果"
                         >
                           载入测试
                         </button>
@@ -1474,7 +1657,7 @@ export default function RegexTesterPage() {
                     </div>
 
                     <div
-                      className="mt-2 px-2.5 py-1.5 rounded-[6px] border font-mono-code text-[12px] break-all"
+                      className="mt-1.5 px-2.5 py-1.5 rounded-[6px] border font-mono-code text-[12px] [overflow-wrap:anywhere]"
                       style={{
                         backgroundColor: 'var(--color-bg-subtle)',
                         borderColor: 'var(--color-border-subtle)',
@@ -1514,7 +1697,7 @@ export default function RegexTesterPage() {
                     key={lang.id}
                     type="button"
                     onClick={() => setCodeLang(lang.id)}
-                    className="h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium border transition-colors shrink-0"
+                    className="h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium border shrink-0"
                     style={{
                       backgroundColor: active
                         ? 'var(--color-brand-subtle)'
@@ -1546,7 +1729,7 @@ export default function RegexTesterPage() {
                     key={m.id}
                     type="button"
                     onClick={() => setCodeMode(m.id)}
-                    className="h-[22px] px-2 rounded-[4px] text-[11.5px] font-medium transition-all"
+                    className="h-[22px] px-2 rounded-[4px] text-[11.5px] font-medium"
                     style={{
                       backgroundColor:
                         codeMode === m.id ? 'var(--color-bg-surface)' : 'transparent',
@@ -1602,7 +1785,7 @@ export default function RegexTesterPage() {
               color: 'var(--color-text-muted)',
             }}
           >
-            <span className="truncate">点击任意语法卡片，即可直接插入到正则表达式光标处</span>
+            <span className="truncate">点击任意语法卡片，即可直接插入到顶部正则表达式光标处</span>
           </div>
 
           <div className="flex-1 min-h-0 overflow-auto p-3 flex flex-col gap-4">
@@ -1620,7 +1803,7 @@ export default function RegexTesterPage() {
                       key={`${group.id}-${item.token}`}
                       type="button"
                       onClick={() => handleInsertSyntax(group.id, item.insertText)}
-                      className="text-left px-2.5 py-2 rounded-[7px] border transition-colors hover:border-[var(--color-brand)] flex flex-col gap-0.5"
+                      className="text-left px-2.5 py-2 rounded-[7px] border hover:border-[var(--color-brand)] flex flex-col gap-0.5"
                       style={{
                         backgroundColor: 'var(--color-bg-surface)',
                         borderColor: 'var(--color-border-subtle)',
@@ -1658,7 +1841,11 @@ export default function RegexTesterPage() {
       >
         {rightTab === 'matches' && (
           <>
-            <span className="truncate">点击匹配卡片可在左侧高亮并定位</span>
+            <span className="truncate">
+              {matchSubView === 'cards'
+                ? '点击卡片定位高亮 · 点击分组胶囊快速复制'
+                : '实时预览当前分组与去重格式下的提取结果'}
+            </span>
             <span className="shrink-0">
               {matchCount} 匹配 · {maxGroupCount} 捕获组
             </span>
@@ -1698,14 +1885,19 @@ export default function RegexTesterPage() {
   );
 
   return (
-    <SplitPane
-      left={leftPane}
-      right={rightPane}
-      leftLabel="正则与文本"
-      rightLabel={matchCount > 0 ? `结果 (${matchCount})` : '分析结果'}
-      ratio={splitRatio}
-      onRatioChange={setSplitRatio}
-      rightFullscreen={rightFullscreen}
-    />
+    <div className="h-full w-full flex flex-col min-h-0 overflow-hidden">
+      {topCommandBar}
+      <div className="flex-1 min-h-0">
+        <SplitPane
+          left={leftPane}
+          right={rightPane}
+          leftLabel="测试文本"
+          rightLabel={matchCount > 0 ? `结果 (${matchCount})` : '匹配结果'}
+          ratio={splitRatio}
+          onRatioChange={setSplitRatio}
+          rightFullscreen={rightFullscreen}
+        />
+      </div>
+    </div>
   );
 }

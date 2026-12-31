@@ -234,8 +234,8 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   },
   {
     id: 'regex-tester',
-    name: '正则表达式测试',
-    shortName: '正则测试',
+    name: '正则表达式',
+    shortName: '正则表达式',
     description: '实时双色原地高亮、捕获组明细定位、查找替换预览、24+ 常用正则库与 6 语言代码生成',
     category: 'text',
     path: '/tools/regex',

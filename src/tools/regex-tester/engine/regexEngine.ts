@@ -22,11 +22,11 @@ export interface RegexFlagMeta {
 }
 
 export const REGEX_FLAG_LIST: RegexFlagMeta[] = [
-  { key: 'g', label: 'g', title: '全局匹配 (Global)', desc: '查找全部匹配项，而非首次命中后停止' },
-  { key: 'i', label: 'i', title: '忽略大小写 (Ignore Case)', desc: '匹配时不区分英文字母大小写' },
-  { key: 'm', label: 'm', title: '多行模式 (Multiline)', desc: '使 ^ 和 $ 匹配每一行的行首与行尾' },
-  { key: 's', label: 's', title: '单行点通配 (DotAll)', desc: '允许 . 匹配包括换行符在内的任意字符' },
-  { key: 'u', label: 'u', title: 'Unicode 模式', desc: '启用完整 Unicode 码点与 \\p{...} 属性转义' },
+  { key: 'g', label: 'g', title: '全局', desc: '查找全部匹配项，而非首次命中后停止 (Global)' },
+  { key: 'i', label: 'i', title: '忽略大小写', desc: '匹配时不区分英文字母大小写 (Ignore Case)' },
+  { key: 'm', label: 'm', title: '多行', desc: '使 ^ 和 $ 匹配每一行的行首与行尾 (Multiline)' },
+  { key: 's', label: 's', title: '点通配', desc: '允许 . 匹配包括换行符在内的任意字符 (DotAll)' },
+  { key: 'u', label: 'u', title: 'Unicode', desc: '启用完整 Unicode 码点与 \\p{...} 属性转义' },
 ];
 
 export interface RegexMatchGroup {
@@ -73,9 +73,9 @@ export interface ExtractMatchesOptions {
 export const MAX_REGEX_MATCHES = 5000;
 
 export const SAMPLE_REGEX_PATTERN =
-  '(?<level>INFO|WARN|ERROR)\\s+\\[(?<time>\\d{2}:\\d{2}:\\d{2})\\]\\s+(?<service>[\\w-]+):\\s+(?<detail>.+)';
+  '(?<level>INFO|WARN|ERROR)\\s+\\[(?<time>\\d{2}:\\d{2}:\\d{2})\\]\\s+(?<service>[\\w-]+)';
 
-export const SAMPLE_REGEX_TEXT = `# 生产网关实时日志片段
+export const SAMPLE_REGEX_TEXT = `# 生产网关实时日志片段（仅高亮命中的日志头，保留正文对比）
 INFO  [09:14:02] auth-gateway: User login succeeded (uid=10482, ip=10.24.8.15)
 WARN  [09:14:19] order-worker: Upstream latency high (elapsed=482ms, retry=1)
 ERROR [09:14:27] payment-api: Timeout calling stripe-webhook after 3000ms
@@ -83,7 +83,38 @@ INFO  [09:15:01] cache-sync: Refreshed 1280 config keys in 42ms
 ERROR [09:15:11] auth-gateway: Invalid JWT signature from 192.168.1.94
 --- End of stream ---`;
 
-export const SAMPLE_REPLACE_TEMPLATE = '[$<time>] $<level> ($<service>) -> $<detail>';
+export const SAMPLE_REPLACE_TEMPLATE = '[$<time>] [$<level>] $<service>';
+
+/**
+ * Detects a pasted JS-style regex literal such as `/^\d+$/gim` and splits it into
+ * raw pattern + parsed flags. Returns null if the string is not a literal.
+ */
+export function parsePastedRegexLiteral(
+  raw: string,
+): { pattern: string; flags: RegexFlags; flagsStr: string } | null {
+  const trimmed = raw.trim();
+  if (trimmed.length < 3 || !trimmed.startsWith('/')) return null;
+
+  // Find the last unescaped `/` that is followed only by valid JS regex flags
+  const m = trimmed.match(/^\/(.+)\/([gimsuydv]*)$/);
+  if (!m) return null;
+
+  const body = m[1];
+  const rawFlags = m[2];
+  // Reject if body ends with an unescaped backslash (invalid literal)
+  let trailingSlashes = 0;
+  for (let i = body.length - 1; i >= 0 && body[i] === '\\'; i--) {
+    trailingSlashes += 1;
+  }
+  if (trailingSlashes % 2 === 1) return null;
+
+  const parsedFlags = parseFlagsString(rawFlags);
+  return {
+    pattern: body,
+    flags: parsedFlags,
+    flagsStr: flagsToString(parsedFlags),
+  };
+}
 
 export function flagsToString(flags: RegexFlags): string {
   let out = '';

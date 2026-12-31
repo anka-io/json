@@ -286,19 +286,22 @@
 .cm-regex-match-even {
   background-color: var(--regex-match-bg-1);
   border-bottom: 1.5px solid var(--regex-match-border-1);
-  border-radius: 2px;
+  border-radius: 3px;
+  padding: 1px 0;
 }
 
 .cm-regex-match-odd {
   background-color: var(--regex-match-bg-2);
   border-bottom: 1.5px solid var(--regex-match-border-2);
-  border-radius: 2px;
+  border-radius: 3px;
+  padding: 1px 0;
 }
 
 .cm-regex-match-active {
   background-color: var(--regex-match-active-bg) !important;
   border-bottom: 2px solid var(--regex-match-active-border) !important;
-  border-radius: 2px;
+  border-radius: 3px;
+  padding: 1px 0;
 }
 
 .cm-regex-match-zero {

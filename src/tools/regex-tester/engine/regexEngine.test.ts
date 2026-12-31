@@ -8,6 +8,7 @@ import {
   extractMatches,
   flagsToString,
   parseFlagsString,
+  parsePastedRegexLiteral,
   SAMPLE_REGEX_PATTERN,
   SAMPLE_REGEX_TEXT,
   SAMPLE_REPLACE_TEMPLATE,
@@ -118,8 +119,19 @@ describe('regexEngine', () => {
       true,
     );
     expect(res.status).toBe('ready');
-    expect(res.output).toContain('[09:14:02] INFO (auth-gateway) -> User login succeeded');
-    expect(res.output).toContain('[09:14:27] ERROR (payment-api) -> Timeout calling stripe-webhook');
+    expect(res.output).toContain('[09:14:02] [INFO] auth-gateway: User login succeeded');
+    expect(res.output).toContain('[09:14:27] [ERROR] payment-api: Timeout calling stripe-webhook');
+  });
+
+  it('parses pasted JS regex literals into pattern and flags cleanly', () => {
+    const parsed = parsePastedRegexLiteral('/^[a-z0-9_]+$/gi');
+    expect(parsed).not.toBeNull();
+    expect(parsed?.pattern).toBe('^[a-z0-9_]+$');
+    expect(parsed?.flagsStr).toBe('gi');
+
+    expect(parsePastedRegexLiteral('/abc\\/def/m')?.pattern).toBe('abc\\/def');
+    expect(parsePastedRegexLiteral('/trailing-escape\\/')).toBeNull();
+    expect(parsePastedRegexLiteral('plain-pattern')).toBeNull();
   });
 
   it('extracts matches with deduplication, group selection, and json format', () => {
