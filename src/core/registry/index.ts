@@ -23,7 +23,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'crypto',
     label: '编码加密',
-    description: 'Base64 UTF-8 编解码、JWT 本地验签、Hash/HMAC 摘要校验与随机密码生成',
+    description: 'Base64 编解码、JWT 验签、Hash/HMAC 校验、AES 加解密与随机密码生成',
     iconName: 'Lock',
   },
   {
@@ -41,7 +41,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'image',
     label: '图片工具',
-    description: '图片 Base64 双向转换、剪贴板粘贴与片段生成',
+    description: '图片 Base64 双向转换、二维码本地生成美化与图片反向识别',
     iconName: 'Image',
   },
 ];
@@ -61,6 +61,8 @@ const Base64CodecPage = lazy(() => import('@/tools/base64-codec'));
 const JwtDecoderPage = lazy(() => import('@/tools/jwt-decoder'));
 const PasswordGeneratorPage = lazy(() => import('@/tools/password-generator'));
 const HashCalculatorPage = lazy(() => import('@/tools/hash-calculator'));
+const AesCryptoPage = lazy(() => import('@/tools/aes-crypto'));
+const QrCodePage = lazy(() => import('@/tools/qrcode'));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   // JSON 工具
@@ -202,8 +204,19 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     path: '/tools/hash',
     keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha384', 'sha512', 'hmac', 'crc32', 'checksum', 'digest', '哈希', '摘要', '校验'],
     status: 'ready',
-    badge: '新上线',
     component: HashCalculatorPage,
+  },
+  {
+    id: 'aes-crypto',
+    name: 'AES 对称加解密',
+    shortName: 'AES 加解密',
+    description: 'Web Crypto 原生支持 AES-GCM (AEAD/AAD) / CBC / CTR（不含 ECB），提供原始密钥联调与 PBKDF2 自包含口令模式',
+    category: 'crypto',
+    path: '/tools/aes',
+    keywords: ['aes', 'aes-gcm', 'aes-cbc', 'aes-ctr', 'encrypt', 'decrypt', 'cipher', 'pbkdf2', 'crypto', '加密', '解密', '对称加密'],
+    status: 'ready',
+    badge: '新上线',
+    component: AesCryptoPage,
   },
 
   // 文本工具
@@ -243,6 +256,17 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     keywords: ['image', 'base64', 'png', 'svg', 'dataurl', '图片'],
     status: 'ready',
     component: ImageBase64Page,
+  },
+  {
+    id: 'qrcode',
+    name: '二维码生成与解析',
+    shortName: '二维码工具',
+    description: '纯本地实时生成与识别二维码，支持 WiFi/名片/邮箱模板、配色与中心 Logo、一键打印海报、SVG/PNG/JPEG 导出及终端字符预览',
+    category: 'image',
+    path: '/tools/qrcode',
+    keywords: ['qr', 'qrcode', 'barcode', 'wifi', 'vcard', 'svg', 'scan', 'decode', '二维码', '扫码', '生成', '识别'],
+    status: 'ready',
+    component: QrCodePage,
   },
 ];
 

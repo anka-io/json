@@ -281,3 +281,39 @@
   color: var(--json-match-text) !important;
   border-radius: 2px;
 }
+
+/* Isolated Printable QR Poster Card */
+@media print {
+  body.printing-qr-card * {
+    visibility: hidden !important;
+  }
+
+  body.printing-qr-card .qr-print-surface,
+  body.printing-qr-card .qr-print-surface * {
+    visibility: visible !important;
+  }
+
+  body.printing-qr-card .qr-print-surface {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: fit-content !important;
+    height: fit-content !important;
+    max-width: 92vw !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 24px !important;
+  }
+
+  body.printing-qr-card .qr-print-surface input {
+    color: #0f172a !important;
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+
+  body.printing-qr-card .qr-print-hide {
+    display: none !important;
+  }
+}
