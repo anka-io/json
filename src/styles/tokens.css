@@ -69,6 +69,14 @@
   --diff-mod-text: #b45309;
   --diff-empty-bg: #f8fafc;
 
+  /* Regex Match Highlight Tokens */
+  --regex-match-bg-1: rgba(0, 185, 107, 0.18);
+  --regex-match-border-1: rgba(0, 185, 107, 0.52);
+  --regex-match-bg-2: rgba(37, 99, 235, 0.14);
+  --regex-match-border-2: rgba(37, 99, 235, 0.45);
+  --regex-match-active-bg: rgba(250, 204, 21, 0.45);
+  --regex-match-active-border: #d97706;
+
   /* Spacing Scale (4px base + 2px/6px Fluent/Carbon micro-steps) */
   --space-0: 0px;
   --space-0-5: 2px;
@@ -189,6 +197,14 @@
   --diff-mod-gutter: rgba(245, 158, 11, 0.24);
   --diff-mod-text: #fcd34d;
   --diff-empty-bg: rgba(255, 255, 255, 0.02);
+
+  /* Regex Match Highlight Tokens (Dark) */
+  --regex-match-bg-1: rgba(16, 185, 129, 0.24);
+  --regex-match-border-1: rgba(52, 211, 153, 0.55);
+  --regex-match-bg-2: rgba(96, 165, 250, 0.22);
+  --regex-match-border-2: rgba(96, 165, 250, 0.5);
+  --regex-match-active-bg: rgba(251, 191, 36, 0.34);
+  --regex-match-active-border: #fbbf24;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);

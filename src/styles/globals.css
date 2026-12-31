@@ -282,6 +282,41 @@
   border-radius: 2px;
 }
 
+/* CodeMirror 6 Regex Live Match Highlighting */
+.cm-regex-match-even {
+  background-color: var(--regex-match-bg-1);
+  border-bottom: 1.5px solid var(--regex-match-border-1);
+  border-radius: 2px;
+}
+
+.cm-regex-match-odd {
+  background-color: var(--regex-match-bg-2);
+  border-bottom: 1.5px solid var(--regex-match-border-2);
+  border-radius: 2px;
+}
+
+.cm-regex-match-active {
+  background-color: var(--regex-match-active-bg) !important;
+  border-bottom: 2px solid var(--regex-match-active-border) !important;
+  border-radius: 2px;
+}
+
+.cm-regex-match-zero {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  vertical-align: text-bottom;
+  background-color: var(--color-brand);
+  border-radius: 1px;
+  margin: 0 0.5px;
+  pointer-events: none;
+}
+
+.cm-regex-match-zero.cm-regex-match-zero-active {
+  width: 3px;
+  background-color: var(--regex-match-active-border);
+}
+
 /* Isolated Printable QR Poster Card */
 @media print {
   body.printing-qr-card * {

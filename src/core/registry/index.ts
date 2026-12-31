@@ -29,7 +29,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'text',
     label: '文本工具',
-    description: '文本并排/合并差异对比与行级高亮',
+    description: '文本差异对比与正则表达式在线测试、替换及代码生成',
     iconName: 'FileText',
   },
   {
@@ -57,6 +57,7 @@ const UuidGeneratorPage = lazy(() => import('@/tools/uuid-generator'));
 const ImageBase64Page = lazy(() => import('@/tools/image-base64'));
 const UrlParserPage = lazy(() => import('@/tools/url-parser'));
 const TextDiffPage = lazy(() => import('@/tools/text-diff'));
+const RegexTesterPage = lazy(() => import('@/tools/regex-tester'));
 const Base64CodecPage = lazy(() => import('@/tools/base64-codec'));
 const JwtDecoderPage = lazy(() => import('@/tools/jwt-decoder'));
 const PasswordGeneratorPage = lazy(() => import('@/tools/password-generator'));
@@ -230,6 +231,18 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     keywords: ['text', 'diff', 'compare', '文本对比'],
     status: 'ready',
     component: TextDiffPage,
+  },
+  {
+    id: 'regex-tester',
+    name: '正则表达式测试',
+    shortName: '正则测试',
+    description: '实时双色原地高亮、捕获组明细定位、查找替换预览、24+ 常用正则库与 6 语言代码生成',
+    category: 'text',
+    path: '/tools/regex',
+    keywords: ['regex', 'regexp', 'regular expression', 'match', 'replace', 'pattern', '正则', '正则表达式', '匹配', '替换', '提取'],
+    status: 'ready',
+    badge: '新上线',
+    component: RegexTesterPage,
   },
 
   // 网络工具
