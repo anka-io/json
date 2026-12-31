@@ -135,7 +135,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       document.title = '应用广场 — OpenJson';
       descEl?.setAttribute(
         'content',
-        'OpenJson 应用广场 — 全部 14 款开源纯本地运行的开发者在线工具合集。',
+        `OpenJson 应用广场 — 全部 ${readyCount} 款开源纯本地运行的开发者在线工具合集。`,
       );
     } else if (activeTool) {
       document.title = `${activeTool.shortName ?? activeTool.name} — OpenJson`;
@@ -147,7 +147,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         'OpenJson — 开源、无广告、纯本地隐私优先的在线 JSON 格式化、树形编辑与开发者工具平台',
       );
     }
-  }, [activeTool, isDirectory]);
+  }, [activeTool, isDirectory, readyCount]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {

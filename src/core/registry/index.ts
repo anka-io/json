@@ -23,7 +23,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   {
     id: 'crypto',
     label: '编码加密',
-    description: 'Base64 UTF-8 编解码、JWT 本地安全解析验签与随机密码生成',
+    description: 'Base64 UTF-8 编解码、JWT 本地验签、Hash/HMAC 摘要校验与随机密码生成',
     iconName: 'Lock',
   },
   {
@@ -60,6 +60,7 @@ const TextDiffPage = lazy(() => import('@/tools/text-diff'));
 const Base64CodecPage = lazy(() => import('@/tools/base64-codec'));
 const JwtDecoderPage = lazy(() => import('@/tools/jwt-decoder'));
 const PasswordGeneratorPage = lazy(() => import('@/tools/password-generator'));
+const HashCalculatorPage = lazy(() => import('@/tools/hash-calculator'));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   // JSON 工具
@@ -190,8 +191,19 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     path: '/tools/password',
     keywords: ['password', 'pwd', 'random', 'security', 'keygen', '密码', '随机密码', '强密码'],
     status: 'ready',
-    badge: '新上线',
     component: PasswordGeneratorPage,
+  },
+  {
+    id: 'hash-calculator',
+    name: 'Hash / HMAC 哈希计算',
+    shortName: 'Hash 哈希计算',
+    description: '纯本地实时计算 MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 / CRC32，支持 HMAC 签名、文件拖拽校验与哈希比对',
+    category: 'crypto',
+    path: '/tools/hash',
+    keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha384', 'sha512', 'hmac', 'crc32', 'checksum', 'digest', '哈希', '摘要', '校验'],
+    status: 'ready',
+    badge: '新上线',
+    component: HashCalculatorPage,
   },
 
   // 文本工具

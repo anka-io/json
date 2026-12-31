@@ -12,6 +12,7 @@
   <url><loc>https://json.997185.xyz/tools/jwt</loc><priority>0.8</priority></url>
   <url><loc>https://json.997185.xyz/tools/base64</loc><priority>0.8</priority></url>
   <url><loc>https://json.997185.xyz/tools/password</loc><priority>0.8</priority></url>
+  <url><loc>https://json.997185.xyz/tools/hash</loc><priority>0.8</priority></url>
   <url><loc>https://json.997185.xyz/tools/text-diff</loc><priority>0.8</priority></url>
   <url><loc>https://json.997185.xyz/tools/url-parser</loc><priority>0.8</priority></url>
   <url><loc>https://json.997185.xyz/tools/image-base64</loc><priority>0.8</priority></url>
